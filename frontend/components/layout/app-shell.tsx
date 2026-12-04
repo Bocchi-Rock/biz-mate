@@ -1,0 +1,170 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  LayoutDashboard,
+  Receipt,
+  Sparkles,
+  Bot,
+  Settings,
+  LogOut,
+  Menu,
+  X,
+  Building2,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { createClient } from "@/lib/supabase/client";
+import { getSupabaseConfig } from "@/lib/supabase/config";
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/transactions", label: "Transactions", icon: Receipt },
+  { href: "/capture", label: "AI Capture", icon: Sparkles },
+  { href: "/assistant", label: "AI Assistant", icon: Bot },
+  { href: "/settings", label: "Settings", icon: Settings },
+];
+
+export function AppShell({
+  businessName,
+  currency = "LKR",
+  children,
+}: {
+  businessName?: string;
+  currency?: string;
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [signingOut, setSigningOut] = React.useState(false);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      const { isConfigured } = getSupabaseConfig();
+      if (isConfigured) {
+        const supabase = createClient();
+        await supabase.auth.signOut();
+      }
+      router.push("/login");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-neutral-50 text-neutral-900 lg:flex">
+      {/* Mobile Header */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 lg:hidden">
+        <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-sm font-bold text-white">
+            B
+          </span>
+          <span>BizMate AI</span>
+        </Link>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Toggle navigation menu"
+          onClick={() => setMobileOpen((prev) => !prev)}
+        >
+          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </Button>
+      </header>
+
+      {/* Sidebar */}
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-neutral-200 bg-white transition-transform lg:static lg:translate-x-0",
+          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        )}
+      >
+        <div className="flex h-16 items-center gap-2.5 border-b border-neutral-200 px-5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-sm font-bold text-white">
+            B
+          </span>
+          <div>
+            <p className="text-sm font-semibold leading-none">BizMate AI</p>
+            <p className="mt-1 text-xs text-neutral-500">Business Assistant</p>
+          </div>
+        </div>
+
+        <div className="border-b border-neutral-100 px-4 py-3">
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Building2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <span className="truncate text-xs font-medium text-neutral-800">
+                {businessName || "My Business"}
+              </span>
+            </div>
+            <Badge variant="default">{currency}</Badge>
+          </div>
+        </div>
+
+        <nav className="flex-1 space-y-1 p-3" aria-label="Main navigation">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+                )}
+              >
+                <Icon
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    active ? "text-emerald-600" : "text-neutral-500"
+                  )}
+                />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-neutral-200 p-3">
+          <Button
+            variant="ghost"
+            className="w-full justify-start text-neutral-600 hover:text-red-600"
+            onClick={() => void handleSignOut()}
+            disabled={signingOut}
+          >
+            <LogOut className="h-4 w-4" />
+            <span>{signingOut ? "Signing out..." : "Sign out"}</span>
+          </Button>
+        </div>
+      </aside>
+
+      {/* Mobile backdrop */}
+      {mobileOpen ? (
+        <div
+          className="fixed inset-0 z-30 bg-black/25 lg:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      ) : null}
+
+      {/* Main Content */}
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+        <div className="mx-auto max-w-6xl space-y-6">{children}</div>
+      </main>
+    </div>
+  );
+}
