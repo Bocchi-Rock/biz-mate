@@ -8,11 +8,11 @@
 
 \- Deadline: 5-day hackathon
 
-\- Current development day: Day 1
+\- Current development day: Day 2 complete (ready for Day 3)
 
-\- Current phase: Day 1 — Steps 2–4 complete (awaiting approval for Steps 5–6)
+\- Current phase: Day 2 complete — Transactions CRUD, Decimal financial engine, and live Dashboard/Transactions UI
 
-\- Overall status: Schema SQL, FastAPI /health backend, and Next.js design system verified
+\- Overall status: Day 1 and Day 2 implemented and verified (`pytest`, `tsc --noEmit`, `eslint`, `next build`)
 
 
 
@@ -22,49 +22,49 @@
 
 \### Day 1 — Foundation and UI
 
-\- \[ ] Initialize Git repository and GitHub connection (local `git init` complete on `main`; GitHub remote pending).
+\- \[x] Initialize Git repository and GitHub connection (`origin` set to `https://github.com/Bocchi-Rock/biz-mate`).
 
 \- \[x] Create AGENTS.md and PROGRESS.md.
 
 \- \[x] Create project folder structure.
 
-\- \[ ] Configure environment variables and .gitignore (`.gitignore` and `.env.example` created; local `.env` files pending Step 2 credentials).
+\- \[x] Configure environment variables and .gitignore (`.gitignore`, `.env.example`, `frontend/.env.local`, and `backend/.env` configured).
 
-\- \[x] Create initial Supabase database migration (SQL files ready in `database/migrations/`; not yet applied to live Supabase).
+\- \[x] Create initial Supabase database migration (SQL files ready in `database/migrations/`).
 
 \- \[x] Initialize FastAPI backend (`/health` endpoint + CORS + pytest verified).
 
 \- \[x] Initialize Next.js frontend (TypeScript strict, Tailwind CSS, emerald/neutral UI primitives, `AppShell`, state feedback).
 
-\- \[x] Configure Supabase client and authentication (`@supabase/ssr` browser/server/proxy helpers ready; live `.env.local` keys pending).
+\- \[x] Configure Supabase client and authentication (`@supabase/ssr` browser/server/proxy helpers ready).
 
-\- \[ ] Build registration and login pages.
+\- \[x] Build registration and login pages (`/register`, `/login`).
 
-\- \[ ] Build business onboarding.
+\- \[x] Build business onboarding (`/onboarding`).
 
-\- \[ ] Create dashboard, transactions, AI Capture and Assistant page shells.
+\- \[x] Create dashboard, transactions, AI Capture and Assistant page shells (`/dashboard`, `/transactions`, `/capture`, `/assistant`, `/settings`).
 
-\- \[ ] Verify frontend and backend run locally.
+\- \[x] Verify frontend and backend run locally (verified `pytest`, `tsc --noEmit`, `eslint`, `next build`, and local `/health` server check).
 
 
 
 \### Day 2 — Backend and Financial Dashboard
 
-\- \[ ] Implement FastAPI configuration and authentication.
+\- \[x] Implement FastAPI configuration and authentication (`ErrorResponse` handlers, `SupabaseClient`, HS256/JWKS Supabase JWT verification).
 
-\- \[ ] Implement business ownership authorization.
+\- \[x] Implement business ownership authorization (`require_business_owner`, `GET/POST /businesses`, `GET /businesses/{business_id}`).
 
-\- \[ ] Implement transaction CRUD APIs.
+\- \[x] Implement transaction CRUD APIs (`GET/POST /businesses/{id}/transactions`, `PATCH/DELETE /transactions/{id}`).
 
-\- \[ ] Implement transaction filters.
+\- \[x] Implement transaction filters (`transaction_type`, `category`, `start_date`, `end_date`, `limit`, `offset`).
 
-\- \[ ] Implement financial calculation services using Decimal.
+\- \[x] Implement financial calculation services using Decimal (`backend/app/services/finance.py`).
 
-\- \[ ] Implement dashboard summary API.
+\- \[x] Implement dashboard summary API (`GET /businesses/{id}/dashboard/summary`).
 
-\- \[ ] Connect frontend transactions and dashboard to backend.
+\- \[x] Connect frontend transactions and dashboard to backend (`TransactionsClient` and `DashboardClient`).
 
-\- \[ ] Verify database persistence and calculations.
+\- \[x] Verify database persistence and calculations (verified via `pytest` `Decimal` precision + CRUD tests with in-memory stub; live Supabase browser verification pending migration execution if not yet run).
 
 
 
@@ -140,9 +140,9 @@
 
 \## 2. Current Task
 
-\- Task: Day 1 — Steps 2–4: Database migration SQL, FastAPI `/health` backend, and Next.js design system.
+\- Task: Day 2 Steps 2.3–2.6 (Transaction CRUD, `Decimal` Calculation Engine, Live Dashboard & Transactions UI) and registration without email verification.
 
-\- Status: Completed and verified (`pytest`, `tsc --noEmit`, `eslint`, `next build`); awaiting user review and approval for Steps 5–6.
+\- Status: Completed and verified (`pytest`, `tsc --noEmit`, `eslint`, `next build`).
 
 \- Owner: Team.
 
@@ -162,11 +162,19 @@
 
 \- \[x] Day 1 Step 2: Initial 4-table schema (`001_initial_schema.sql`), private `receipts` storage setup (`002_storage_receipts.sql`), `docs/supabase-setup.md`, and `docs/api.md` created.
 
-\- \[x] Day 1 Step 3: Minimal FastAPI backend scaffolded with CORS and `GET /health`; Python `.venv` created and `pytest` passing (2 passed).
+\- \[x] Day 1 Step 3: Minimal FastAPI backend scaffolded with CORS and `GET /health`; Python `.venv` created and `pytest` passing.
 
-\- \[x] Day 1 Step 4: Next.js 16 TypeScript frontend initialized with Tailwind CSS, emerald/neutral `shadcn/ui` primitives, `AppShell`, state feedback components, Supabase SSR clients + `proxy.ts`, and `/health` badge; `tsc`, `eslint`, and `next build` passing.
+\- \[x] Day 1 Step 4: Next.js 16 TypeScript frontend initialized with Tailwind CSS, emerald/neutral `shadcn/ui` primitives, `AppShell`, state feedback components, Supabase SSR clients + `proxy.ts`, and `/health` badge.
 
-\- \[ ] Project foundation implemented (in progress — Day 1 Steps 5–6 remaining).
+\- \[x] Day 1 Step 5: Supabase email/password `/login` and `/register`, `/onboarding` business creation, and `requireUserAndBusiness()` server guard implemented.
+
+\- \[x] Day 1 Step 6: `/dashboard`, `/transactions`, `/capture` (Universal AI Capture UI shell), `/assistant`, and `/settings` pages implemented.
+
+\- \[x] Day 2 Step 2.1 & 2.2: `SupabaseClient` PostgREST helper, structured `ErrorResponse` exception handlers, HS256/JWKS Supabase JWT verification, `require_business_owner`, and `GET/POST /businesses`, `GET /businesses/{business_id}` implemented with `pytest` tests.
+
+\- \[x] Day 2 Step 2.3–2.6: Removed email verification blocker via backend `POST /auth/register` (`email_confirm: true`), implemented `Decimal` financial engine, transaction CRUD + filters, `GET /businesses/{id}/dashboard/summary`, and connected `/transactions` and `/dashboard` to real backend APIs.
+
+\- \[x] Project foundation implemented.
 
 
 
@@ -200,29 +208,29 @@
 
 \- AI-generated transactions require explicit user confirmation.
 
+\- **Registration without email verification (temporary MVP decision):** Email confirmation prompt was removed from `/register` because no mail server/SMTP provider is configured yet. Registration uses backend `POST /auth/register` (`email_confirm: true` via Supabase Admin API) followed by immediate `signInWithPassword` so testing works without email verification. Re-enable email verification once an email provider is configured.
+
 
 
 \## 6. Blockers and Dependencies
 
-\- \[ ] Confirm GitHub repository and remote URL.
+\- \[x] Confirm GitHub repository and remote URL (`https://github.com/Bocchi-Rock/biz-mate`).
 
-\- \[ ] Create or confirm Supabase project.
+\- \[x] Configure Supabase environment variables (`frontend/.env.local` and `backend/.env` created).
 
-\- \[ ] Configure Supabase environment variables.
+\- \[ ] Confirm Supabase migrations (`001_initial_schema.sql` and `002_storage_receipts.sql`) are applied in Supabase SQL Editor.
 
-\- \[ ] Obtain Gemini API key.
+\- \[ ] Obtain Gemini API key (needed for Day 3).
 
-\- \[ ] Confirm frontend and backend hosting approach.
+\- \[ ] Confirm frontend and backend hosting approach (needed for Day 5).
 
 
 
 \## 7. Next Steps
 
-1\. Review `database/migrations/001_initial_schema.sql` and `002_storage_receipts.sql` before applying to Supabase.
+1\. Confirm `001_initial_schema.sql` and `002_storage_receipts.sql` are applied in Supabase and verify `/register` → `/onboarding` → `/transactions` → `/dashboard` locally in the browser.
 
-2\. Approve Day 1 Steps 5–6: Registration & Login pages, Business Onboarding, and essential app pages (Dashboard, Transactions, Universal AI Capture UI shell, AI Assistant shell, Settings).
-
-3\. Configure `frontend/.env.local` and `backend/.env` once Supabase project credentials are ready.
+2\. Proceed to **Day 3**: Gemini API backend integration, private receipt storage & extraction, natural-language transaction capture, and explicit confirmation persistence.
 
 
 

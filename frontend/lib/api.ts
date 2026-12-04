@@ -1,21 +1,165 @@
-import type { HealthResponse } from "@/types/database";
+import type {
+  DashboardSummary,
+  HealthResponse,
+  RegisterPayload,
+  RegisterResult,
+  Transaction,
+  TransactionCreateInput,
+  TransactionType,
+  TransactionUpdateInput,
+} from "@/types/database";
 
 /** Return the configured FastAPI backend base URL without trailing slash. */
 export function getApiBaseUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_API_BASE_URL?.trim() ?? "http://localhost:8000";
+  const raw =
+    process.env.NEXT_PUBLIC_API_BASE_URL?.trim() ?? "http://localhost:8000";
   return raw.replace(/\/+$/, "");
 }
 
-/** Verify backend connectivity via GET /health. */
-export async function checkBackendHealth(): Promise<HealthResponse> {
-  const response = await fetch(`${getApiBaseUrl()}/health`, {
-    method: "GET",
+/** Format a 2-decimal monetary string for display without performing float arithmetic. */
+export function formatMoney(amount: string, currency = "LKR"): string {
+  const trimmed = amount.trim();
+  const negative = trimmed.startsWith("-");
+  const unsigned = negative ? trimmed.slice(1) : trimmed;
+  const [wholePart = "0", fracPart = "00"] = unsigned.split(".");
+  const groupedWhole = wholePart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const paddedFrac = `${fracPart}00`.slice(0, 2);
+  return `${negative ? "-" : ""}${currency} ${groupedWhole}.${paddedFrac}`;
+}
+
+async function apiFetch<T>(
+  path: string,
+  options: RequestInit & { token?: string } = {}
+): Promise<T> {
+  const { token, headers, ...rest } = options;
+  const mergedHeaders = new Headers(headers);
+  if (!mergedHeaders.has("Content-Type") && rest.body) {
+    mergedHeaders.set("Content-Type", "application/json");
+  }
+  if (token) {
+    mergedHeaders.set("Authorization", `Bearer ${token}`);
+  }
+
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+    ...rest,
+    headers: mergedHeaders,
     cache: "no-store",
   });
 
   if (!response.ok) {
-    throw new Error(`Backend health check failed with status ${response.status}`);
+    let message = `Request failed (${response.status})`;
+    try {
+      const errBody = (await response.json()) as {
+        detail?: string;
+        errors?: Array<{ msg?: string }>;
+      };
+      if (errBody.detail) {
+        message = errBody.detail;
+        if (errBody.errors?.[0]?.msg) {
+          message = `${errBody.detail} (${errBody.errors[0].msg})`;
+        }
+      }
+    } catch {
+      // Ignore non-JSON error bodies.
+    }
+    throw new Error(message);
   }
 
-  return (await response.json()) as HealthResponse;
+  return (await response.json()) as T;
+}
+
+/** Verify backend connectivity via GET /health. */
+export async function checkBackendHealth(): Promise<HealthResponse> {
+  return apiFetch<HealthResponse>("/health", { method: "GET" });
+}
+
+/** Register an account via MVP backend endpoint (no email verification needed). */
+export async function registerAccount(
+  payload: RegisterPayload
+): Promise<RegisterResult> {
+  return apiFetch<RegisterResult>("/auth/register", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export interface TransactionFilters {
+  transaction_type?: TransactionType | "";
+  category?: string;
+  start_date?: string;
+  end_date?: string;
+}
+
+/** List transactions for a business with optional type and date filters. */
+export async function listTransactions(
+  businessId: string,
+  token: string,
+  filters: TransactionFilters = {}
+): Promise<Transaction[]> {
+  const query = new URLSearchParams();
+  if (filters.transaction_type) {
+    query.set("transaction_type", filters.transaction_type);
+  }
+  if (filters.category) {
+    query.set("category", filters.category);
+  }
+  if (filters.start_date) {
+    query.set("start_date", filters.start_date);
+  }
+  if (filters.end_date) {
+    query.set("end_date", filters.end_date);
+  }
+  const qs = query.toString();
+  return apiFetch<Transaction[]>(
+    `/businesses/${businessId}/transactions${qs ? `?${qs}` : ""}`,
+    { method: "GET", token }
+  );
+}
+
+/** Create a confirmed sale or expense transaction. */
+export async function createTransaction(
+  businessId: string,
+  token: string,
+  payload: TransactionCreateInput
+): Promise<Transaction> {
+  return apiFetch<Transaction>(`/businesses/${businessId}/transactions`, {
+    method: "POST",
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Update an existing transaction by ID. */
+export async function updateTransaction(
+  transactionId: string,
+  token: string,
+  payload: TransactionUpdateInput
+): Promise<Transaction> {
+  return apiFetch<Transaction>(`/transactions/${transactionId}`, {
+    method: "PATCH",
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Delete an existing transaction by ID. */
+export async function deleteTransaction(
+  transactionId: string,
+  token: string
+): Promise<{ deleted: boolean; id: string }> {
+  return apiFetch<{ deleted: boolean; id: string }>(
+    `/transactions/${transactionId}`,
+    { method: "DELETE", token }
+  );
+}
+
+/** Retrieve verified Decimal financial calculations for the dashboard. */
+export async function getDashboardSummary(
+  businessId: string,
+  token: string
+): Promise<DashboardSummary> {
+  return apiFetch<DashboardSummary>(
+    `/businesses/${businessId}/dashboard/summary`,
+    { method: "GET", token }
+  );
 }

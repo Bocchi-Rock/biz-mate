@@ -39,12 +39,63 @@ export interface Transaction {
   id: string;
   business_id: string;
   transaction_type: TransactionType;
-  /** Stored as PostgreSQL NUMERIC(14,2); serialized as string to preserve Decimal precision. */
+  /** Stored as PostgreSQL NUMERIC(14,2); serialized as 2-decimal string from backend. */
   amount: string;
   description: string;
   category: TransactionCategory;
   transaction_date: string;
   created_at: string;
+}
+
+export interface TransactionCreateInput {
+  transaction_type: TransactionType;
+  amount: string;
+  description: string;
+  category: string;
+  transaction_date: string;
+}
+
+export interface TransactionUpdateInput {
+  transaction_type?: TransactionType;
+  amount?: string;
+  description?: string;
+  category?: string;
+  transaction_date?: string;
+}
+
+export interface DailyCashflowPoint {
+  date: string;
+  sales: string;
+  expenses: string;
+  operating_result: string;
+}
+
+export interface MonthlyCashflowPoint {
+  month: string;
+  sales: string;
+  expenses: string;
+  operating_result: string;
+}
+
+export interface CategoryBreakdownItem {
+  category: string;
+  total: string;
+  percentage: string;
+  count: number;
+}
+
+export interface DashboardSummary {
+  business_id: string;
+  currency: string;
+  total_sales: string;
+  total_expenses: string;
+  operating_result: string;
+  operating_result_note: string;
+  transaction_count: number;
+  recent_transactions: Transaction[];
+  daily_series: DailyCashflowPoint[];
+  monthly_series: MonthlyCashflowPoint[];
+  expense_breakdown: CategoryBreakdownItem[];
 }
 
 export interface DocumentRecord {
@@ -62,4 +113,16 @@ export interface HealthResponse {
   environment: string;
   timestamp: string;
   supabase_configured: boolean;
+}
+
+export interface RegisterPayload {
+  full_name: string;
+  email: string;
+  password: string;
+}
+
+export interface RegisterResult {
+  id: string;
+  email: string;
+  full_name: string;
 }

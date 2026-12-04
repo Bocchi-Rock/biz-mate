@@ -1,0 +1,190 @@
+"""Reusable server-side Supabase PostgREST and Auth Admin client built on httpx."""
+
+from typing import Any
+from fastapi import Depends
+import httpx
+
+from app.core.config import Settings, get_settings
+from app.core.exceptions import AppError, UpstreamServiceError
+
+QueryParams = dict[str, str] | list[tuple[str, str]]
+
+
+class SupabaseClient:
+    """Lightweight async Supabase REST & Auth Admin client using server-side credentials."""
+
+    def __init__(self, url: str, service_role_key: str) -> None:
+        self.base_url = url.rstrip("/")
+        self.service_role_key = service_role_key
+
+    def _headers(self, prefer: str | None = None) -> dict[str, str]:
+        if not self.base_url or not self.service_role_key:
+            raise UpstreamServiceError(
+                "Supabase backend credentials (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY) are not configured."
+            )
+        headers = {
+            "apikey": self.service_role_key,
+            "Authorization": f"Bearer {self.service_role_key}",
+            "Content-Type": "application/json",
+        }
+        if prefer:
+            headers["Prefer"] = prefer
+        return headers
+
+    async def _request(
+        self,
+        method: str,
+        table: str,
+        *,
+        params: QueryParams | None = None,
+        json_body: dict[str, Any] | list[dict[str, Any]] | None = None,
+        prefer: str | None = None,
+    ) -> Any:
+        endpoint = f"{self.base_url}/rest/v1/{table}"
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                response = await client.request(
+                    method=method,
+                    url=endpoint,
+                    headers=self._headers(prefer=prefer),
+                    params=params,
+                    json=json_body,
+                )
+        except httpx.HTTPError as exc:
+            raise UpstreamServiceError(f"Unable to reach Supabase: {exc}") from exc
+
+        if response.status_code >= 400:
+            message = response.text
+            try:
+                err_json = response.json()
+                message = err_json.get("message") or err_json.get("error") or message
+            except ValueError:
+                pass
+            raise UpstreamServiceError(f"Supabase error ({response.status_code}): {message}")
+
+        if not response.content:
+            return None
+        return response.json()
+
+    async def create_confirmed_user(
+        self, *, email: str, password: str, full_name: str
+    ) -> dict[str, Any]:
+        """Create a Supabase Auth user marked confirmed for dev/MVP without SMTP."""
+        endpoint = f"{self.base_url}/auth/v1/admin/users"
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                response = await client.post(
+                    endpoint,
+                    headers=self._headers(),
+                    json={
+                        "email": email,
+                        "password": password,
+                        "email_confirm": True,
+                        "user_metadata": {"full_name": full_name},
+                    },
+                )
+        except httpx.HTTPError as exc:
+            raise UpstreamServiceError(f"Unable to reach Supabase Auth: {exc}") from exc
+
+        if response.status_code in (400, 422):
+            message = response.text
+            try:
+                err_json = response.json()
+                message = err_json.get("msg") or err_json.get("message") or message
+            except ValueError:
+                pass
+            if "already" in message.lower() or "registered" in message.lower():
+                raise AppError(
+                    "An account with this email already exists.",
+                    status_code=409,
+                    code="conflict",
+                )
+            raise AppError(message, status_code=400, code="bad_request")
+
+        if response.status_code >= 400:
+            raise UpstreamServiceError(
+                f"Supabase Auth error ({response.status_code}): {response.text}"
+            )
+
+        return response.json()
+
+    async def select(
+        self,
+        table: str,
+        *,
+        params: QueryParams | None = None,
+    ) -> list[dict[str, Any]]:
+        """Query rows from a Supabase table."""
+        data = await self._request("GET", table, params=params)
+        return data if isinstance(data, list) else []
+
+    async def insert(
+        self,
+        table: str,
+        payload: dict[str, Any],
+        *,
+        upsert: bool = False,
+        on_conflict: str | None = None,
+    ) -> dict[str, Any]:
+        """Insert (or optionally upsert) a single row and return the persisted record."""
+        prefer = "return=representation"
+        params: dict[str, str] | None = None
+        if upsert:
+            prefer = "resolution=merge-duplicates,return=representation"
+            if on_conflict:
+                params = {"on_conflict": on_conflict}
+
+        data = await self._request(
+            "POST",
+            table,
+            params=params,
+            json_body=payload,
+            prefer=prefer,
+        )
+        if isinstance(data, list) and data:
+            return data[0]
+        if isinstance(data, dict):
+            return data
+        raise UpstreamServiceError(f"Unexpected response inserting into {table}.")
+
+    async def update(
+        self,
+        table: str,
+        *,
+        params: QueryParams,
+        payload: dict[str, Any],
+    ) -> list[dict[str, Any]]:
+        """Update matching rows and return updated records."""
+        data = await self._request(
+            "PATCH",
+            table,
+            params=params,
+            json_body=payload,
+            prefer="return=representation",
+        )
+        return data if isinstance(data, list) else []
+
+    async def delete(
+        self,
+        table: str,
+        *,
+        params: QueryParams,
+    ) -> list[dict[str, Any]]:
+        """Delete matching rows and return deleted records."""
+        data = await self._request(
+            "DELETE",
+            table,
+            params=params,
+            prefer="return=representation",
+        )
+        return data if isinstance(data, list) else []
+
+
+def get_supabase_client(
+    settings: Settings = Depends(get_settings),
+) -> SupabaseClient:
+    """FastAPI dependency returning a configured SupabaseClient."""
+    return SupabaseClient(
+        url=settings.supabase_url,
+        service_role_key=settings.supabase_service_role_key,
+    )
