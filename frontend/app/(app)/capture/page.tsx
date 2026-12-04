@@ -16,7 +16,10 @@ export default async function CapturePage() {
         </p>
       </div>
 
-      <UniversalAiCapture currency={business.currency} />
+      <UniversalAiCapture
+        businessId={business.id}
+        currency={business.currency}
+      />
     </div>
   );
 }

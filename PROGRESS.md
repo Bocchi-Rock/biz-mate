@@ -8,11 +8,11 @@
 
 \- Deadline: 5-day hackathon
 
-\- Current development day: Day 2 complete (ready for Day 3)
+\- Current development day: Day 3 complete (ready for Day 4)
 
-\- Current phase: Day 2 complete — Transactions CRUD, Decimal financial engine, and live Dashboard/Transactions UI
+\- Current phase: Day 3 complete — Google Gemini integration, private receipt storage, Universal AI Capture, and confirmation linking
 
-\- Overall status: Day 1 and Day 2 implemented and verified (`pytest`, `tsc --noEmit`, `eslint`, `next build`)
+\- Overall status: Days 1–3 implemented and verified (`pytest`, `tsc --noEmit`, `eslint`, `next build`)
 
 
 
@@ -70,23 +70,23 @@
 
 \### Day 3 — Gemini AI and Universal Capture
 
-\- \[ ] Configure Gemini API securely in backend.
+\- \[x] Configure Gemini API securely in backend (`backend/app/services/gemini.py` using `google-genai`, structured JSON, retries, usage logging).
 
-\- \[ ] Implement receipt upload and private storage.
+\- \[x] Implement receipt upload and private storage (`POST /businesses/{id}/ai/capture/receipt` + `receipts` bucket + signed URLs).
 
-\- \[ ] Implement receipt image extraction.
+\- \[x] Implement receipt image extraction (Gemini multimodal extraction without inventing missing values + duplicate warning).
 
-\- \[ ] Implement natural-language transaction interpretation.
+\- \[x] Implement natural-language transaction interpretation (`POST /businesses/{id}/ai/capture/text`).
 
-\- \[ ] Validate structured AI responses using Pydantic.
+\- \[x] Validate structured AI responses using Pydantic (`GeminiReceiptExtraction`, `GeminiTextExtraction`, `TransactionProposalResponse`).
 
-\- \[ ] Build editable transaction proposal workflow.
+\- \[x] Build editable transaction proposal workflow (`UniversalAiCapture` unified form + missing-field highlighting + manual fallback).
 
-\- \[ ] Implement explicit user confirmation and cancellation.
+\- \[x] Implement explicit user confirmation and cancellation (`POST /businesses/{id}/ai/confirm` + `DELETE /businesses/{id}/documents/{doc_id}`).
 
-\- \[ ] Link original receipts to saved transactions.
+\- \[x] Link original receipts to saved transactions (`documents.transaction_id` + signed URL viewer in Transactions).
 
-\- \[ ] Test missing, ambiguous and invalid inputs.
+\- \[x] Test missing, ambiguous and invalid inputs (`pytest` suite covering unsupported/empty/oversized files, unreadable/missing amount, Gemini errors, and cross-business isolation).
 
 
 
@@ -140,7 +140,7 @@
 
 \## 2. Current Task
 
-\- Task: Day 2 Steps 2.3–2.6 (Transaction CRUD, `Decimal` Calculation Engine, Live Dashboard & Transactions UI) and registration without email verification.
+\- Task: Day 3 (Gemini AI Service, Private Receipt Storage, Universal AI Capture & Explicit Confirmation Linking).
 
 \- Status: Completed and verified (`pytest`, `tsc --noEmit`, `eslint`, `next build`).
 
@@ -173,6 +173,8 @@
 \- \[x] Day 2 Step 2.1 & 2.2: `SupabaseClient` PostgREST helper, structured `ErrorResponse` exception handlers, HS256/JWKS Supabase JWT verification, `require_business_owner`, and `GET/POST /businesses`, `GET /businesses/{business_id}` implemented with `pytest` tests.
 
 \- \[x] Day 2 Step 2.3–2.6: Removed email verification blocker via backend `POST /auth/register` (`email_confirm: true`), implemented `Decimal` financial engine, transaction CRUD + filters, `GET /businesses/{id}/dashboard/summary`, and connected `/transactions` and `/dashboard` to real backend APIs.
+
+\- \[x] Day 3: Implemented `GeminiService`, private Supabase Storage upload/signing/cleanup, `/ai/capture/receipt` (with duplicate warnings), `/ai/capture/text`, `/ai/confirm` document linking, signed-URL receipt viewer in Transactions, and wired `UniversalAiCapture` UI.
 
 \- \[x] Project foundation implemented.
 
@@ -218,9 +220,9 @@
 
 \- \[x] Configure Supabase environment variables (`frontend/.env.local` and `backend/.env` created).
 
-\- \[ ] Confirm Supabase migrations (`001_initial_schema.sql` and `002_storage_receipts.sql`) are applied in Supabase SQL Editor.
+\- \[x] Confirm Supabase migrations (`001_initial_schema.sql` and `002_storage_receipts.sql`) are applied in Supabase SQL Editor.
 
-\- \[ ] Obtain Gemini API key (needed for Day 3).
+\- \[x] Obtain Gemini API key (configured in `backend/.env`).
 
 \- \[ ] Confirm frontend and backend hosting approach (needed for Day 5).
 
@@ -228,9 +230,9 @@
 
 \## 7. Next Steps
 
-1\. Confirm `001_initial_schema.sql` and `002_storage_receipts.sql` are applied in Supabase and verify `/register` → `/onboarding` → `/transactions` → `/dashboard` locally in the browser.
+1\. Test live receipt upload + Gemini extraction + confirmation end-to-end in the local browser (`/capture` → `/dashboard`).
 
-2\. Proceed to **Day 3**: Gemini API backend integration, private receipt storage & extraction, natural-language transaction capture, and explicit confirmation persistence.
+2\. Proceed to **Day 4**: BizMate AI Assistant (Business Brain) chat wired to approved backend calculation tools, data-backed insights, Lanka Mart demo dataset, and 2-minute demo rehearsal.
 
 
 

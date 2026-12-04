@@ -107,6 +107,52 @@ export interface DocumentRecord {
   created_at: string;
 }
 
+export interface ExtractedItem {
+  name: string;
+  quantity: string | null;
+  amount: string | null;
+}
+
+export interface AiTransactionProposal {
+  source: "receipt" | "text";
+  document_id: string | null;
+  document_type: string | null;
+  merchant_name: string | null;
+  is_readable: boolean;
+  transaction_type: TransactionType | null;
+  amount: string | null;
+  tax_amount: string | null;
+  currency: string;
+  description: string | null;
+  category: string | null;
+  transaction_date: string | null;
+  items: ExtractedItem[];
+  missing_fields: string[];
+  needs_clarification: boolean;
+  clarification_question: string | null;
+  duplicate_warning: string | null;
+}
+
+export interface TransactionConfirmInput {
+  transaction_type: TransactionType;
+  amount: string;
+  description: string;
+  category: string;
+  transaction_date: string;
+  document_id?: string | null;
+}
+
+export interface TransactionConfirmResult {
+  transaction: Transaction;
+  linked_document_id: string | null;
+}
+
+export interface DocumentSignedUrlResponse {
+  document_id: string;
+  signed_url: string;
+  expires_in: number;
+}
+
 export interface HealthResponse {
   status: string;
   service: string;

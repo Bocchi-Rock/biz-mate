@@ -1,9 +1,14 @@
 import type {
+  AiTransactionProposal,
   DashboardSummary,
+  DocumentRecord,
+  DocumentSignedUrlResponse,
   HealthResponse,
   RegisterPayload,
   RegisterResult,
   Transaction,
+  TransactionConfirmInput,
+  TransactionConfirmResult,
   TransactionCreateInput,
   TransactionType,
   TransactionUpdateInput,
@@ -33,7 +38,11 @@ async function apiFetch<T>(
 ): Promise<T> {
   const { token, headers, ...rest } = options;
   const mergedHeaders = new Headers(headers);
-  if (!mergedHeaders.has("Content-Type") && rest.body) {
+  if (
+    !mergedHeaders.has("Content-Type") &&
+    rest.body &&
+    !(rest.body instanceof FormData)
+  ) {
     mergedHeaders.set("Content-Type", "application/json");
   }
   if (token) {
@@ -161,5 +170,86 @@ export async function getDashboardSummary(
   return apiFetch<DashboardSummary>(
     `/businesses/${businessId}/dashboard/summary`,
     { method: "GET", token }
+  );
+}
+
+/** Upload a receipt image/PDF to private storage and extract a proposal via Gemini. */
+export async function captureReceiptWithAi(
+  businessId: string,
+  token: string,
+  file: File
+): Promise<AiTransactionProposal> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return apiFetch<AiTransactionProposal>(
+    `/businesses/${businessId}/ai/capture/receipt`,
+    { method: "POST", token, body: formData }
+  );
+}
+
+/** Interpret natural-language text via Gemini into an editable proposal. */
+export async function captureTextWithAi(
+  businessId: string,
+  token: string,
+  text: string
+): Promise<AiTransactionProposal> {
+  return apiFetch<AiTransactionProposal>(
+    `/businesses/${businessId}/ai/capture/text`,
+    {
+      method: "POST",
+      token,
+      body: JSON.stringify({ text }),
+    }
+  );
+}
+
+/** Explicitly confirm a reviewed AI proposal and persist it in Supabase. */
+export async function confirmAiProposal(
+  businessId: string,
+  token: string,
+  payload: TransactionConfirmInput
+): Promise<TransactionConfirmResult> {
+  return apiFetch<TransactionConfirmResult>(
+    `/businesses/${businessId}/ai/confirm`,
+    {
+      method: "POST",
+      token,
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+/** List uploaded documents for a business. */
+export async function listDocuments(
+  businessId: string,
+  token: string
+): Promise<DocumentRecord[]> {
+  return apiFetch<DocumentRecord[]>(`/businesses/${businessId}/documents`, {
+    method: "GET",
+    token,
+  });
+}
+
+/** Request a short-lived signed URL for viewing a private receipt document. */
+export async function getDocumentSignedUrl(
+  businessId: string,
+  token: string,
+  documentId: string
+): Promise<DocumentSignedUrlResponse> {
+  return apiFetch<DocumentSignedUrlResponse>(
+    `/businesses/${businessId}/documents/${documentId}/url`,
+    { method: "GET", token }
+  );
+}
+
+/** Discard an unlinked receipt document when cancelling an AI proposal. */
+export async function discardUnconfirmedDocument(
+  businessId: string,
+  token: string,
+  documentId: string
+): Promise<{ deleted: boolean; id: string }> {
+  return apiFetch<{ deleted: boolean; id: string }>(
+    `/businesses/${businessId}/documents/${documentId}`,
+    { method: "DELETE", token }
   );
 }

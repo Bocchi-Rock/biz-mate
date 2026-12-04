@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
+  AlertTriangle,
   Camera,
   Check,
   FileText,
@@ -11,8 +13,17 @@ import {
   X,
 } from "lucide-react";
 import {
+  captureReceiptWithAi,
+  captureTextWithAi,
+  confirmAiProposal,
+  discardUnconfirmedDocument,
+  formatMoney,
+} from "@/lib/api";
+import { createClient } from "@/lib/supabase/client";
+import {
   EXPENSE_CATEGORIES,
   SALE_CATEGORIES,
+  type AiTransactionProposal,
   type TransactionType,
 } from "@/types/database";
 import { Alert } from "@/components/ui/alert";
@@ -29,15 +40,34 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SuccessBanner } from "@/components/shared/state-feedback";
 
-interface ProposalDraft {
-  transaction_type: TransactionType;
+interface EditableProposal {
+  source: "receipt" | "text";
+  document_id: string | null;
+  document_type: string | null;
+  merchant_name: string | null;
+  is_readable: boolean;
+  transaction_type: TransactionType | "";
   amount: string;
+  tax_amount: string | null;
   currency: string;
   description: string;
   category: string;
   transaction_date: string;
-  source_note: string;
+  items: AiTransactionProposal["items"];
+  missing_fields: string[];
+  needs_clarification: boolean;
+  clarification_question: string | null;
+  duplicate_warning: string | null;
 }
+
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+]);
 
 const SAMPLE_TEXT_PROMPTS = [
   "I sold groceries worth 12,500 rupees today.",
@@ -45,14 +75,46 @@ const SAMPLE_TEXT_PROMPTS = [
   "Paid 1,500 rupees for electricity.",
 ];
 
-export function UniversalAiCapture({ currency = "LKR" }: { currency?: string }) {
+function toEditableProposal(
+  raw: AiTransactionProposal,
+  fallbackCurrency: string
+): EditableProposal {
+  return {
+    source: raw.source,
+    document_id: raw.document_id,
+    document_type: raw.document_type,
+    merchant_name: raw.merchant_name,
+    is_readable: raw.is_readable,
+    transaction_type: raw.transaction_type ?? "",
+    amount: raw.amount ?? "",
+    tax_amount: raw.tax_amount,
+    currency: raw.currency || fallbackCurrency,
+    description: raw.description ?? "",
+    category: raw.category ?? "",
+    transaction_date: raw.transaction_date ?? "",
+    items: raw.items ?? [],
+    missing_fields: raw.missing_fields ?? [],
+    needs_clarification: raw.needs_clarification,
+    clarification_question: raw.clarification_question,
+    duplicate_warning: raw.duplicate_warning,
+  };
+}
+
+export function UniversalAiCapture({
+  businessId,
+  currency = "LKR",
+}: {
+  businessId: string;
+  currency?: string;
+}) {
   const [mode, setMode] = React.useState<"receipt" | "text">("receipt");
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const [textInput, setTextInput] = React.useState("");
   const [processing, setProcessing] = React.useState(false);
-  const [proposal, setProposal] = React.useState<ProposalDraft | null>(null);
-  const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
+  const [saving, setSaving] = React.useState(false);
+  const [proposal, setProposal] = React.useState<EditableProposal | null>(null);
+  const [savedNotice, setSavedNotice] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
@@ -64,14 +126,37 @@ export function UniversalAiCapture({ currency = "LKR" }: { currency?: string }) 
     };
   }, [previewUrl]);
 
+  async function getAccessToken(): Promise<string> {
+    const supabase = createClient();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session?.access_token) {
+      throw new Error("Your session expired. Please sign in again.");
+    }
+    return session.access_token;
+  }
+
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     setError(null);
-    setStatusMessage(null);
+    setSavedNotice(null);
     const file = e.target.files?.[0] ?? null;
     if (!file) return;
 
-    if (!file.type.startsWith("image/") && file.type !== "application/pdf") {
-      setError("Unsupported file format. Upload a receipt image (PNG, JPG, WebP) or PDF.");
+    if (!ALLOWED_MIME_TYPES.has(file.type.toLowerCase())) {
+      setError(
+        "Unsupported file format. Upload a PNG, JPG, WebP image or PDF receipt."
+      );
+      return;
+    }
+
+    if (file.size === 0) {
+      setError("The selected file is empty.");
+      return;
+    }
+
+    if (file.size > MAX_FILE_BYTES) {
+      setError("Receipt file exceeds the 5 MB limit.");
       return;
     }
 
@@ -80,58 +165,87 @@ export function UniversalAiCapture({ currency = "LKR" }: { currency?: string }) 
     }
 
     setSelectedFile(file);
-    setPreviewUrl(file.type.startsWith("image/") ? URL.createObjectURL(file) : null);
+    setPreviewUrl(
+      file.type.startsWith("image/") ? URL.createObjectURL(file) : null
+    );
   }
 
-  function handleSimulateExtraction() {
+  async function handleExtract() {
     setError(null);
-    setStatusMessage(null);
+    setSavedNotice(null);
 
     if (mode === "receipt" && !selectedFile) {
-      setError("Please select a receipt image first.");
+      setError("Please select a receipt image or PDF first.");
       return;
     }
-    if (mode === "text" && !textInput.trim()) {
+    if (mode === "text" && textInput.trim().length < 2) {
       setError("Please enter a transaction description first.");
       return;
     }
 
     setProcessing(true);
-    const today = new Date().toISOString().slice(0, 10);
+    try {
+      const token = await getAccessToken();
 
-    // Day 1 UI shell preview only — Day 3 replaces this with live backend Gemini extraction.
-    setTimeout(() => {
-      if (mode === "receipt") {
-        setProposal({
-          transaction_type: "expense",
-          amount: "",
-          currency,
-          description: selectedFile ? `Receipt: ${selectedFile.name}` : "Supplier receipt",
-          category: "Stock Purchase",
-          transaction_date: today,
-          source_note:
-            "Day 1 UI preview: missing amount highlighted for manual entry until Day 3 Gemini vision is wired.",
-        });
-      } else {
-        setProposal({
-          transaction_type: "sale",
-          amount: "",
-          currency,
-          description: textInput.trim(),
-          category: "Product Sales",
-          transaction_date: today,
-          source_note:
-            "Day 1 UI preview: enter or verify the exact amount before confirming.",
-        });
+      // If replacing a previous unconfirmed receipt proposal, discard it cleanly
+      if (proposal?.document_id) {
+        await discardUnconfirmedDocument(
+          businessId,
+          token,
+          proposal.document_id
+        ).catch(() => undefined);
       }
+
+      const extracted =
+        mode === "receipt"
+          ? await captureReceiptWithAi(businessId, token, selectedFile!)
+          : await captureTextWithAi(businessId, token, textInput.trim());
+
+      setProposal(toEditableProposal(extracted, currency));
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "AI extraction failed. Please retry or enter the transaction manually."
+      );
+    } finally {
       setProcessing(false);
-    }, 350);
+    }
   }
 
-  function handleConfirmProposal(e: React.FormEvent<HTMLFormElement>) {
+  function handleManualFallback() {
+    setError(null);
+    setSavedNotice(null);
+    setProposal({
+      source: mode,
+      document_id: proposal?.document_id ?? null,
+      document_type: mode === "receipt" ? "receipt" : null,
+      merchant_name: null,
+      is_readable: true,
+      transaction_type: "expense",
+      amount: "",
+      tax_amount: null,
+      currency,
+      description: mode === "text" ? textInput.trim() : "",
+      category: EXPENSE_CATEGORIES[0],
+      transaction_date: new Date().toISOString().slice(0, 10),
+      items: [],
+      missing_fields: [],
+      needs_clarification: false,
+      clarification_question: null,
+      duplicate_warning: null,
+    });
+  }
+
+  async function handleConfirmProposal(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     if (!proposal) return;
+
+    if (!proposal.transaction_type) {
+      setError("Please choose whether this transaction is a Sale or an Expense.");
+      return;
+    }
 
     const numeric = Number(proposal.amount);
     if (!proposal.amount.trim() || Number.isNaN(numeric) || numeric <= 0) {
@@ -139,31 +253,128 @@ export function UniversalAiCapture({ currency = "LKR" }: { currency?: string }) 
       return;
     }
 
-    setStatusMessage(
-      `Proposal reviewed (${proposal.transaction_type.toUpperCase()} · ${proposal.currency} ${proposal.amount}). Database saving activates on Day 2/Day 3.`
-    );
-    setProposal(null);
+    if (!proposal.category) {
+      setError("Please select a transaction category.");
+      return;
+    }
+
+    if (!proposal.transaction_date) {
+      setError("Please select the transaction date.");
+      return;
+    }
+
+    if (!proposal.description.trim()) {
+      setError("Please enter a short description.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const token = await getAccessToken();
+      const result = await confirmAiProposal(businessId, token, {
+        transaction_type: proposal.transaction_type,
+        amount: proposal.amount.trim(),
+        description: proposal.description.trim(),
+        category: proposal.category,
+        transaction_date: proposal.transaction_date,
+        document_id: proposal.document_id,
+      });
+
+      setSavedNotice(
+        `Saved ${result.transaction.transaction_type} of ${formatMoney(
+          result.transaction.amount,
+          currency
+        )} (${result.transaction.category})${
+          result.linked_document_id ? " with linked receipt" : ""
+        }.`
+      );
+      setProposal(null);
+      setTextInput("");
+      setSelectedFile(null);
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(null);
+      }
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to save confirmed transaction."
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
-  function handleCancelProposal() {
-    setProposal(null);
+  async function handleCancelProposal() {
     setError(null);
-    setStatusMessage("Proposal discarded. No transaction was saved.");
+    const docId = proposal?.document_id;
+    setProposal(null);
+
+    if (docId) {
+      try {
+        const token = await getAccessToken();
+        await discardUnconfirmedDocument(businessId, token, docId);
+      } catch {
+        // Non-blocking cleanup
+      }
+    }
+
+    setSavedNotice("Proposal discarded. No transaction was saved.");
   }
 
   const categories =
-    proposal?.transaction_type === "sale" ? SALE_CATEGORIES : EXPENSE_CATEGORIES;
+    proposal?.transaction_type === "sale"
+      ? SALE_CATEGORIES
+      : proposal?.transaction_type === "expense"
+        ? EXPENSE_CATEGORIES
+        : [];
+
+  const isMissing = (field: string) =>
+    proposal?.missing_fields.includes(field) ?? false;
 
   return (
     <div className="space-y-6">
       <Alert variant="default">
-        <span className="font-medium">Human-in-the-loop rule:</span>{" "}
-        AI never saves financial records automatically. Review and edit every proposal
-        before confirming. (Gemini backend extraction connects on Day 3.)
+        <span className="font-medium">Human-in-the-loop safety:</span>{" "}
+        Gemini only proposes transactions. Nothing is saved to your books until you
+        review and click <strong>Confirm &amp; save</strong>.
       </Alert>
 
-      {statusMessage ? <SuccessBanner message={statusMessage} /> : null}
-      {error ? <Alert variant="destructive">{error}</Alert> : null}
+      {savedNotice ? (
+        <div className="space-y-2">
+          <SuccessBanner message={savedNotice} />
+          <div className="flex flex-wrap gap-2">
+            <Link href="/dashboard">
+              <Button variant="outline" size="sm">
+                View updated dashboard
+              </Button>
+            </Link>
+            <Link href="/transactions">
+              <Button variant="outline" size="sm">
+                View in transactions
+              </Button>
+            </Link>
+          </div>
+        </div>
+      ) : null}
+
+      {error ? (
+        <Alert variant="destructive" className="flex flex-wrap items-center justify-between gap-3">
+          <span>{error}</span>
+          {!proposal ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleManualFallback}
+            >
+              Enter manually
+            </Button>
+          ) : null}
+        </Alert>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Left: Input Capture */}
@@ -171,7 +382,7 @@ export function UniversalAiCapture({ currency = "LKR" }: { currency?: string }) 
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
               <CardTitle>1. Capture Input</CardTitle>
-              <Badge variant="default">Day 1 UI Shell</Badge>
+              <Badge variant="default">Gemini AI</Badge>
             </div>
             <CardDescription>
               Upload a receipt photo or describe your sale or expense in plain language.
@@ -224,10 +435,12 @@ export function UniversalAiCapture({ currency = "LKR" }: { currency?: string }) 
                   <Upload className="h-6 w-6 text-emerald-600" />
                   <div className="space-y-1">
                     <p className="text-sm font-medium text-neutral-800">
-                      {selectedFile ? selectedFile.name : "Upload supplier or shop receipt"}
+                      {selectedFile
+                        ? selectedFile.name
+                        : "Upload supplier or shop receipt"}
                     </p>
                     <p className="text-xs text-neutral-500">
-                      PNG, JPG, WebP, or PDF up to 5 MB
+                      PNG, JPG, WebP, or PDF up to 5 MB (stored privately)
                     </p>
                   </div>
                   <Button
@@ -280,13 +493,13 @@ export function UniversalAiCapture({ currency = "LKR" }: { currency?: string }) 
             <Button
               type="button"
               className="w-full"
-              onClick={handleSimulateExtraction}
-              disabled={processing}
+              onClick={() => void handleExtract()}
+              disabled={processing || saving}
             >
               {processing ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  AI analyzing input...
+                  Extracting with Gemini...
                 </>
               ) : (
                 <>
@@ -301,16 +514,18 @@ export function UniversalAiCapture({ currency = "LKR" }: { currency?: string }) 
         {/* Right: Editable Proposal */}
         <Card>
           <CardHeader>
-            <CardTitle>2. Review & Confirm Proposal</CardTitle>
+            <CardTitle>2. Review &amp; Confirm Proposal</CardTitle>
             <CardDescription>
-              Verify extracted values, fill any missing fields, and confirm to save.
+              Verify extracted values, fill any highlighted fields, and confirm to save.
             </CardDescription>
           </CardHeader>
           <CardContent>
             {processing ? (
               <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
                 <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
-                <p className="text-sm text-neutral-600">Preparing editable proposal...</p>
+                <p className="text-sm text-neutral-600">
+                  Gemini is analyzing your {mode === "receipt" ? "receipt" : "message"}...
+                </p>
               </div>
             ) : !proposal ? (
               <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-8 text-center">
@@ -318,32 +533,100 @@ export function UniversalAiCapture({ currency = "LKR" }: { currency?: string }) 
                   No active proposal yet
                 </p>
                 <p className="mt-1 text-xs text-neutral-500">
-                  Upload a receipt or enter text on the left to preview the editable confirmation form.
+                  Upload a receipt or enter text on the left to extract an editable proposal.
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleConfirmProposal} className="space-y-4">
-                <Alert variant="warning">{proposal.source_note}</Alert>
+              <form
+                onSubmit={(e) => void handleConfirmProposal(e)}
+                className="space-y-4"
+              >
+                {proposal.duplicate_warning ? (
+                  <Alert variant="warning" className="flex items-start gap-2.5">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    <span>{proposal.duplicate_warning}</span>
+                  </Alert>
+                ) : null}
+
+                {proposal.clarification_question ? (
+                  <Alert
+                    variant={proposal.is_readable ? "warning" : "destructive"}
+                  >
+                    {proposal.clarification_question}
+                  </Alert>
+                ) : null}
+
+                {(proposal.merchant_name ||
+                  proposal.tax_amount ||
+                  proposal.document_id) ? (
+                  <div className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-600 space-y-1">
+                    {proposal.merchant_name ? (
+                      <p>
+                        <strong>Merchant:</strong> {proposal.merchant_name}
+                      </p>
+                    ) : null}
+                    {proposal.tax_amount ? (
+                      <p>
+                        <strong>Extracted Tax:</strong>{" "}
+                        {formatMoney(proposal.tax_amount, proposal.currency)}
+                      </p>
+                    ) : null}
+                    {proposal.document_id ? (
+                      <p className="text-emerald-700">
+                        Receipt uploaded privately and ready to link upon confirmation.
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {proposal.items.length > 0 ? (
+                  <div className="rounded-lg border border-neutral-200 p-3 text-xs">
+                    <p className="mb-1.5 font-medium text-neutral-700">
+                      Detected Receipt Items
+                    </p>
+                    <ul className="space-y-1 text-neutral-600">
+                      {proposal.items.slice(0, 6).map((item, idx) => (
+                        <li key={`${item.name}-${idx}`} className="flex justify-between gap-2">
+                          <span>
+                            {item.name}
+                            {item.quantity ? ` (${item.quantity})` : ""}
+                          </span>
+                          {item.amount ? (
+                            <span className="font-mono">{item.amount}</span>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="proposalType">Type</Label>
+                    <Label htmlFor="proposalType">Type *</Label>
                     <select
                       id="proposalType"
+                      required
                       value={proposal.transaction_type}
                       onChange={(e) => {
-                        const nextType = e.target.value as TransactionType;
+                        const nextType = e.target.value as TransactionType | "";
                         setProposal({
                           ...proposal,
                           transaction_type: nextType,
                           category:
                             nextType === "sale"
                               ? SALE_CATEGORIES[0]
-                              : EXPENSE_CATEGORIES[0],
+                              : nextType === "expense"
+                                ? EXPENSE_CATEGORIES[0]
+                                : "",
                         });
                       }}
-                      className="flex h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+                      className={`flex h-10 w-full rounded-lg border px-3 py-2 text-sm ${
+                        isMissing("transaction_type") || !proposal.transaction_type
+                          ? "border-amber-400 bg-amber-50/40"
+                          : "border-neutral-300 bg-white"
+                      }`}
                     >
+                      <option value="">Select type...</option>
                       <option value="sale">Sale</option>
                       <option value="expense">Expense</option>
                     </select>
@@ -359,27 +642,38 @@ export function UniversalAiCapture({ currency = "LKR" }: { currency?: string }) 
                       step="0.01"
                       min="0.01"
                       required
-                      placeholder="0.00"
+                      placeholder="Enter exact amount"
                       value={proposal.amount}
                       onChange={(e) =>
                         setProposal({ ...proposal, amount: e.target.value })
                       }
-                      className={!proposal.amount ? "border-amber-400 bg-amber-50/40" : ""}
+                      className={
+                        isMissing("amount") || !proposal.amount
+                          ? "border-amber-400 bg-amber-50/40"
+                          : ""
+                      }
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="proposalCategory">Category</Label>
+                    <Label htmlFor="proposalCategory">Category *</Label>
                     <select
                       id="proposalCategory"
+                      required
+                      disabled={!proposal.transaction_type}
                       value={proposal.category}
                       onChange={(e) =>
                         setProposal({ ...proposal, category: e.target.value })
                       }
-                      className="flex h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+                      className={`flex h-10 w-full rounded-lg border px-3 py-2 text-sm ${
+                        isMissing("category") || !proposal.category
+                          ? "border-amber-400 bg-amber-50/40"
+                          : "border-neutral-300 bg-white"
+                      }`}
                     >
+                      <option value="">Select category...</option>
                       {categories.map((cat) => (
                         <option key={cat} value={cat}>
                           {cat}
@@ -389,41 +683,65 @@ export function UniversalAiCapture({ currency = "LKR" }: { currency?: string }) 
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="proposalDate">Date</Label>
+                    <Label htmlFor="proposalDate">Date *</Label>
                     <Input
                       id="proposalDate"
                       type="date"
                       required
                       value={proposal.transaction_date}
                       onChange={(e) =>
-                        setProposal({ ...proposal, transaction_date: e.target.value })
+                        setProposal({
+                          ...proposal,
+                          transaction_date: e.target.value,
+                        })
+                      }
+                      className={
+                        isMissing("transaction_date") || !proposal.transaction_date
+                          ? "border-amber-400 bg-amber-50/40"
+                          : ""
                       }
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="proposalDescription">Description</Label>
+                  <Label htmlFor="proposalDescription">Description *</Label>
                   <Input
                     id="proposalDescription"
                     type="text"
                     required
+                    placeholder="Short description of sale or expense"
                     value={proposal.description}
                     onChange={(e) =>
                       setProposal({ ...proposal, description: e.target.value })
+                    }
+                    className={
+                      isMissing("description") || !proposal.description
+                        ? "border-amber-400 bg-amber-50/40"
+                        : ""
                     }
                   />
                 </div>
 
                 <div className="flex items-center gap-3 pt-2">
-                  <Button type="submit" className="flex-1">
-                    <Check className="h-4 w-4" />
-                    Confirm & save
+                  <Button type="submit" className="flex-1" disabled={saving}>
+                    {saving ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Check className="h-4 w-4" />
+                        Confirm &amp; save
+                      </>
+                    )}
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={handleCancelProposal}
+                    disabled={saving}
+                    onClick={() => void handleCancelProposal()}
                   >
                     <X className="h-4 w-4" />
                     Cancel

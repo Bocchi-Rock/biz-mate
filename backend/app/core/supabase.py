@@ -179,6 +179,88 @@ class SupabaseClient:
         )
         return data if isinstance(data, list) else []
 
+    async def upload_storage_object(
+        self,
+        *,
+        bucket: str,
+        object_path: str,
+        content: bytes,
+        content_type: str,
+    ) -> str:
+        """Upload a file into a private Supabase Storage bucket."""
+        headers = self._headers()
+        headers["Content-Type"] = content_type
+        headers["x-upsert"] = "false"
+        endpoint = f"{self.base_url}/storage/v1/object/{bucket}/{object_path}"
+        try:
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                response = await client.post(
+                    endpoint,
+                    headers=headers,
+                    content=content,
+                )
+        except httpx.HTTPError as exc:
+            raise UpstreamServiceError(f"Unable to upload receipt to storage: {exc}") from exc
+
+        if response.status_code >= 400:
+            raise UpstreamServiceError(
+                f"Supabase Storage upload error ({response.status_code}): {response.text}"
+            )
+        return object_path
+
+    async def create_signed_url(
+        self,
+        *,
+        bucket: str,
+        object_path: str,
+        expires_in: int = 300,
+    ) -> str:
+        """Generate a short-lived signed URL for a private Storage object."""
+        endpoint = f"{self.base_url}/storage/v1/object/sign/{bucket}/{object_path}"
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                response = await client.post(
+                    endpoint,
+                    headers=self._headers(),
+                    json={"expiresIn": expires_in},
+                )
+        except httpx.HTTPError as exc:
+            raise UpstreamServiceError(f"Unable to sign storage URL: {exc}") from exc
+
+        if response.status_code >= 400:
+            raise UpstreamServiceError(
+                f"Supabase Storage sign error ({response.status_code}): {response.text}"
+            )
+
+        data = response.json()
+        signed_path = str(data.get("signedURL") or data.get("signedUrl") or "")
+        if not signed_path:
+            raise UpstreamServiceError("Supabase Storage did not return a signed URL.")
+        if signed_path.startswith("http"):
+            return signed_path
+        if signed_path.startswith("/storage/v1"):
+            return f"{self.base_url}{signed_path}"
+        return f"{self.base_url}/storage/v1{signed_path if signed_path.startswith('/') else '/' + signed_path}"
+
+    async def delete_storage_object(
+        self,
+        *,
+        bucket: str,
+        object_path: str,
+    ) -> None:
+        """Delete an object from Supabase Storage."""
+        endpoint = f"{self.base_url}/storage/v1/object/{bucket}/{object_path}"
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                response = await client.delete(endpoint, headers=self._headers())
+        except httpx.HTTPError as exc:
+            raise UpstreamServiceError(f"Unable to delete storage object: {exc}") from exc
+
+        if response.status_code >= 400 and response.status_code != 404:
+            raise UpstreamServiceError(
+                f"Supabase Storage delete error ({response.status_code}): {response.text}"
+            )
+
 
 def get_supabase_client(
     settings: Settings = Depends(get_settings),

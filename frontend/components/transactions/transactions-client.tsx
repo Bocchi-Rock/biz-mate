@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   Check,
+  FileText,
   Filter,
   Loader2,
   Pencil,
@@ -14,6 +15,8 @@ import {
   createTransaction,
   deleteTransaction,
   formatMoney,
+  getDocumentSignedUrl,
+  listDocuments,
   listTransactions,
   updateTransaction,
 } from "@/lib/api";
@@ -69,6 +72,7 @@ export function TransactionsClient({
 }) {
   const [today] = React.useState(() => new Date().toISOString().slice(0, 10));
   const [transactions, setTransactions] = React.useState<Transaction[]>([]);
+  const [receiptDocByTx, setReceiptDocByTx] = React.useState<Record<string, string>>({});
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
@@ -101,12 +105,22 @@ export function TransactionsClient({
     setError(null);
     try {
       const token = await getToken();
-      const rows = await listTransactions(businessId, token, {
-        transaction_type: typeFilter,
-        start_date: startDate || undefined,
-        end_date: endDate || undefined,
-      });
+      const [rows, docs] = await Promise.all([
+        listTransactions(businessId, token, {
+          transaction_type: typeFilter,
+          start_date: startDate || undefined,
+          end_date: endDate || undefined,
+        }),
+        listDocuments(businessId, token).catch(() => []),
+      ]);
+      const docMap: Record<string, string> = {};
+      for (const doc of docs) {
+        if (doc.transaction_id) {
+          docMap[doc.transaction_id] = doc.id;
+        }
+      }
       setTransactions(rows);
+      setReceiptDocByTx(docMap);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to load transactions."
@@ -122,13 +136,23 @@ export function TransactionsClient({
     async function fetchFiltered() {
       try {
         const token = await getToken();
-        const rows = await listTransactions(businessId, token, {
-          transaction_type: typeFilter,
-          start_date: startDate || undefined,
-          end_date: endDate || undefined,
-        });
+        const [rows, docs] = await Promise.all([
+          listTransactions(businessId, token, {
+            transaction_type: typeFilter,
+            start_date: startDate || undefined,
+            end_date: endDate || undefined,
+          }),
+          listDocuments(businessId, token).catch(() => []),
+        ]);
         if (active) {
+          const docMap: Record<string, string> = {};
+          for (const doc of docs) {
+            if (doc.transaction_id) {
+              docMap[doc.transaction_id] = doc.id;
+            }
+          }
           setTransactions(rows);
+          setReceiptDocByTx(docMap);
           setError(null);
         }
       } catch (err) {
@@ -149,6 +173,19 @@ export function TransactionsClient({
       active = false;
     };
   }, [businessId, endDate, getToken, startDate, typeFilter]);
+
+  async function handleViewReceipt(docId: string) {
+    setError(null);
+    try {
+      const token = await getToken();
+      const res = await getDocumentSignedUrl(businessId, token, docId);
+      window.open(res.signed_url, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to open linked receipt."
+      );
+    }
+  }
 
   function openNewForm(type: TransactionType) {
     setEditingId(null);
@@ -504,6 +541,19 @@ export function TransactionsClient({
                       </td>
                       <td className="py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
+                          {receiptDocByTx[tx.id] ? (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label="View linked receipt"
+                              title="View linked receipt"
+                              onClick={() =>
+                                void handleViewReceipt(receiptDocByTx[tx.id])
+                              }
+                            >
+                              <FileText className="h-4 w-4 text-emerald-700" />
+                            </Button>
+                          ) : null}
                           <Button
                             variant="ghost"
                             size="icon"
