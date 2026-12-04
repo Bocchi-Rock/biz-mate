@@ -27,6 +27,9 @@ Creates a Supabase Auth user and `profiles` row. When `DEBUG=true`, marks the us
 ### `POST /auth/resend-verification`
 Resends an email verification link via Resend for an unconfirmed account (no-op when `DEBUG=true`).
 
+### `POST /auth/forgot-password`
+Generates a Supabase `recovery` token and sends a branded password reset email via Resend pointing to `/auth/confirm?type=recovery&next=/reset-password`.
+
 ## Protected Endpoints (Require `Authorization: Bearer <supabase_access_token>`)
 
 ### Owner Profile

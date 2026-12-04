@@ -219,3 +219,8 @@ export interface ResendVerificationResult {
   sent: boolean;
   message: string;
 }
+
+export interface ForgotPasswordResult {
+  sent: boolean;
+  message: string;
+}

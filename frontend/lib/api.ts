@@ -9,6 +9,7 @@ import type {
   DashboardSummary,
   DocumentRecord,
   DocumentSignedUrlResponse,
+  ForgotPasswordResult,
   HealthResponse,
   Profile,
   ProfileUpdateInput,
@@ -106,6 +107,16 @@ export async function resendVerificationEmail(
   email: string
 ): Promise<ResendVerificationResult> {
   return apiFetch<ResendVerificationResult>("/auth/resend-verification", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+/** Request a password reset email via backend Resend integration. */
+export async function requestPasswordReset(
+  email: string
+): Promise<ForgotPasswordResult> {
+  return apiFetch<ForgotPasswordResult>("/auth/forgot-password", {
     method: "POST",
     body: JSON.stringify({ email }),
   });

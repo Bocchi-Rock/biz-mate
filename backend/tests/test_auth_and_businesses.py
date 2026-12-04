@@ -34,12 +34,33 @@ class FakeEmailService:
         to_email: str,
         full_name: str,
         verify_url: str,
+        logo_url: str = "",
     ) -> None:
         self.sent_emails.append(
             {
+                "kind": "verification",
                 "to_email": to_email,
                 "full_name": full_name,
                 "verify_url": verify_url,
+                "logo_url": logo_url,
+            }
+        )
+
+    async def send_password_reset_email(
+        self,
+        *,
+        to_email: str,
+        full_name: str,
+        reset_url: str,
+        logo_url: str = "",
+    ) -> None:
+        self.sent_emails.append(
+            {
+                "kind": "reset",
+                "to_email": to_email,
+                "full_name": full_name,
+                "reset_url": reset_url,
+                "logo_url": logo_url,
             }
         )
 
@@ -530,3 +551,35 @@ def test_profile_get_and_patch() -> None:
         "full_name": "Amal Fernando",
         "email": "owner@lankamart.lk",
     }
+
+
+def test_forgot_password_sends_reset_email_and_hides_missing_accounts() -> None:
+    """POST /auth/forgot-password sends branded reset link via Resend for existing accounts."""
+    client, fake_db, fake_email = _build_test_client(debug=False, email_configured=True)
+    fake_db.auth_users["kasun@lankamart.lk"] = {
+        "id": USER_A_ID,
+        "email": "kasun@lankamart.lk",
+        "email_confirmed_at": datetime.now(timezone.utc).isoformat(),
+        "user_metadata": {"full_name": "Kasun Perera"},
+    }
+
+    missing_res = client.post(
+        "/auth/forgot-password",
+        json={"email": "unknown@lankamart.lk"},
+    )
+    assert missing_res.status_code == 200
+    assert missing_res.json()["sent"] is True
+    assert fake_email.sent_emails == []
+
+    existing_res = client.post(
+        "/auth/forgot-password",
+        json={"email": "kasun@lankamart.lk"},
+    )
+    assert existing_res.status_code == 200
+    assert existing_res.json()["sent"] is True
+    assert len(fake_email.sent_emails) == 1
+    sent = fake_email.sent_emails[0]
+    assert sent["kind"] == "reset"
+    assert sent["logo_url"] == "http://localhost:3000/logo.png"
+    assert "type=recovery" in sent["reset_url"]
+    assert "next=%2Freset-password" in sent["reset_url"]

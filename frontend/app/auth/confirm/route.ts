@@ -17,6 +17,9 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const tokenHash = searchParams.get("token_hash")?.trim() ?? "";
   const rawType = searchParams.get("type")?.trim() ?? "";
+  const rawNext = searchParams.get("next")?.trim() ?? "";
+  const safeNext =
+    rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null;
   const type = ALLOWED_TYPES.has(rawType as EmailOtpType)
     ? (rawType as EmailOtpType)
     : null;
@@ -59,6 +62,11 @@ export async function GET(request: NextRequest) {
 
   const destinationUrl = request.nextUrl.clone();
   destinationUrl.search = "";
+
+  if (safeNext) {
+    destinationUrl.pathname = safeNext;
+    return NextResponse.redirect(destinationUrl);
+  }
 
   if (user) {
     const { data: existingBusinesses } = await supabase

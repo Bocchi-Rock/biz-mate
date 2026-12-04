@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { setActiveBusinessCookie } from "@/lib/active-business";
+import { BizMateLogo } from "@/components/shared/bizmate-logo";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/client";
@@ -80,52 +82,48 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 lg:flex">
+    <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 lg:flex">
       {/* Mobile Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 lg:hidden">
-        <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-sm font-bold text-white">
-            B
-          </span>
-          <span>BizMate AI</span>
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900 lg:hidden">
+        <Link href="/dashboard" className="flex items-center">
+          <BizMateLogo size="sm" />
         </Link>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Toggle navigation menu"
-          onClick={() => setMobileOpen((prev) => !prev)}
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </Button>
+        <div className="flex items-center gap-1">
+          <ThemeToggle compact />
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Toggle navigation menu"
+            onClick={() => setMobileOpen((prev) => !prev)}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
+        </div>
       </header>
 
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-neutral-200 bg-white transition-transform lg:static lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-neutral-200 bg-white transition-transform dark:border-neutral-800 dark:bg-neutral-900 lg:static lg:translate-x-0",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="flex h-16 items-center gap-2.5 border-b border-neutral-200 px-5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-sm font-bold text-white">
-            B
-          </span>
-          <div>
-            <p className="text-sm font-semibold leading-none">BizMate AI</p>
-            <p className="mt-1 text-xs text-neutral-500">Business Assistant</p>
-          </div>
+        <div className="flex h-16 items-center border-b border-neutral-200 px-5 dark:border-neutral-800">
+          <Link href="/dashboard">
+            <BizMateLogo size="md" showSubtitle />
+          </Link>
         </div>
 
-        <div className="border-b border-neutral-100 px-4 py-3 space-y-2">
-          <div className="flex items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2">
-            <div className="flex min-w-0 items-center gap-2 flex-1">
-              <Building2 className="h-4 w-4 shrink-0 text-emerald-600" />
+        <div className="space-y-2 border-b border-neutral-100 px-4 py-3 dark:border-neutral-800">
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2 dark:bg-neutral-800/70">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <Building2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
               {businesses.length > 1 ? (
                 <select
                   aria-label="Switch active business"
                   value={activeBusinessId ?? businesses[0]?.id ?? ""}
                   onChange={(e) => handleBusinessSwitch(e.target.value)}
-                  className="w-full min-w-0 truncate bg-transparent text-xs font-medium text-neutral-800 focus:outline-none cursor-pointer"
+                  className="w-full min-w-0 cursor-pointer truncate bg-transparent text-xs font-medium text-neutral-800 focus:outline-none dark:text-neutral-100"
                 >
                   {businesses.map((biz) => (
                     <option key={biz.id} value={biz.id}>
@@ -134,7 +132,7 @@ export function AppShell({
                   ))}
                 </select>
               ) : (
-                <span className="truncate text-xs font-medium text-neutral-800">
+                <span className="truncate text-xs font-medium text-neutral-800 dark:text-neutral-100">
                   {businessName || "My Business"}
                 </span>
               )}
@@ -144,7 +142,7 @@ export function AppShell({
           <Link
             href="/onboarding?new=1"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-1.5 px-1 text-xs font-medium text-emerald-700 hover:text-emerald-800"
+            className="flex items-center gap-1.5 px-1 text-xs font-medium text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add another business</span>
@@ -163,14 +161,16 @@ export function AppShell({
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                   active
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                    : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
                 )}
               >
                 <Icon
                   className={cn(
                     "h-4 w-4 shrink-0",
-                    active ? "text-emerald-600" : "text-neutral-500"
+                    active
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-neutral-500 dark:text-neutral-400"
                   )}
                 />
                 <span>{item.label}</span>
@@ -179,10 +179,11 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="border-t border-neutral-200 p-3">
+        <div className="space-y-1 border-t border-neutral-200 p-3 dark:border-neutral-800">
+          <ThemeToggle />
           <Button
             variant="ghost"
-            className="w-full justify-start text-neutral-600 hover:text-red-600"
+            className="w-full justify-start text-neutral-600 hover:text-red-600 dark:text-neutral-400 dark:hover:text-red-400"
             onClick={() => void handleSignOut()}
             disabled={signingOut}
           >
@@ -195,13 +196,13 @@ export function AppShell({
       {/* Mobile backdrop */}
       {mobileOpen ? (
         <div
-          className="fixed inset-0 z-30 bg-black/25 lg:hidden"
+          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       ) : null}
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+      <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
         <div className="mx-auto max-w-6xl space-y-6">{children}</div>
       </main>
     </div>

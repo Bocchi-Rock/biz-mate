@@ -63,6 +63,24 @@ class ResendVerificationResponse(BaseModel):
     message: str
 
 
+class ForgotPasswordRequest(BaseModel):
+    """Payload to request a password reset email."""
+
+    email: str = Field(..., min_length=3, max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def clean_email(cls, value: str) -> str:
+        return _validate_clean_email(value)
+
+
+class ForgotPasswordResponse(BaseModel):
+    """Safe generic response after requesting a password reset email."""
+
+    sent: bool
+    message: str
+
+
 class ProfileResponse(BaseModel):
     """Owner profile returned by /auth/me and /auth/profile."""
 

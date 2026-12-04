@@ -180,6 +180,8 @@
 
 - [x] Day 5 (Settings, Multi-Business & Resend Verification): Added customizable Settings (`PATCH /businesses/{id}`, `PATCH /auth/profile`), multi-business creation/switching (`bizmate_active_business_id` cookie + sidebar switcher) & name-confirmed business deletion (`DELETE /businesses/{id}` blocked on last remaining business), plus Resend API email verification (`/auth/confirm`, `/auth/resend-verification`) with `DEBUG=true` bypass.
 
+- [x] Day 5 (Branding, Light/Dark Themes, Landing Page & Password Reset): Added shared PNG logo (`frontend/public/logo.png`, `frontend/app/icon.png`) across app UI and Resend emails, light/dark theme toggle (`ThemeToggle` + Tailwind `.dark` tokens), redesigned landing page (`frontend/app/page.tsx`), multi-transaction text extraction, and Forgot Password reset flow (`POST /auth/forgot-password` + `/reset-password`).
+
 - [x] Project foundation implemented.
 
 

@@ -8,6 +8,8 @@ from app.core.exceptions import NotFoundError, UpstreamServiceError
 from app.core.security import get_current_user
 from app.core.supabase import SupabaseClient, get_supabase_client
 from app.schemas.auth import (
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
     ProfileResponse,
     ProfileUpdate,
     RegisterRequest,
@@ -99,11 +101,13 @@ async def register_user(
         f"{settings.public_app_url}/auth/confirm"
         f"?token_hash={quote(hashed_token, safe='')}&type=signup"
     )
+    logo_url = f"{settings.public_app_url}/logo.png"
     try:
         await email_service.send_verification_email(
             to_email=payload.email,
             full_name=payload.full_name,
             verify_url=verify_url,
+            logo_url=logo_url,
         )
     except Exception:
         try:
@@ -173,12 +177,62 @@ async def resend_verification_email(
         to_email=payload.email,
         full_name=full_name,
         verify_url=verify_url,
+        logo_url=f"{settings.public_app_url}/logo.png",
     )
 
     return ResendVerificationResponse(
         sent=True,
         message="Verification email sent. Check your inbox.",
     )
+
+
+@router.post(
+    "/forgot-password",
+    response_model=ForgotPasswordResponse,
+    summary="Send password reset link via Resend API",
+)
+async def forgot_password(
+    payload: ForgotPasswordRequest,
+    settings: Settings = Depends(get_settings),
+    supabase: SupabaseClient = Depends(get_supabase_client),
+    email_service: ResendEmailService = Depends(get_email_service),
+) -> ForgotPasswordResponse:
+    """Generate a Supabase recovery token and send a password reset email via Resend."""
+    if not email_service.is_configured:
+        raise UpstreamServiceError(
+            "RESEND_API_KEY is not configured. Add RESEND_API_KEY to backend/.env to send password reset emails."
+        )
+
+    generic_msg = (
+        "If an account exists for that email address, a password reset link has been sent."
+    )
+    user = await supabase.find_user_by_email(email=payload.email)
+    if not user:
+        return ForgotPasswordResponse(sent=True, message=generic_msg)
+
+    metadata = user.get("user_metadata") if isinstance(user.get("user_metadata"), dict) else {}
+    full_name = str(metadata.get("full_name") or "")
+
+    generated = await supabase.generate_auth_link(
+        link_type="recovery",
+        email=payload.email,
+    )
+    _, hashed_token = _extract_user_id_and_hashed_token(generated)
+    if not hashed_token:
+        raise UpstreamServiceError("Supabase did not return a recovery token.")
+
+    reset_url = (
+        f"{settings.public_app_url}/auth/confirm"
+        f"?token_hash={quote(hashed_token, safe='')}&type=recovery&next=%2Freset-password"
+    )
+    await email_service.send_password_reset_email(
+        to_email=payload.email,
+        full_name=full_name,
+        reset_url=reset_url,
+        logo_url=f"{settings.public_app_url}/logo.png",
+    )
+
+    return ForgotPasswordResponse(sent=True, message=generic_msg)
 
 
 @router.get(

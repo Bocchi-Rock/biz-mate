@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { registerAccount, resendVerificationEmail } from "@/lib/api";
+import { BizMateLogo } from "@/components/shared/bizmate-logo";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { Button } from "@/components/ui/button";
@@ -93,7 +95,10 @@ export default function RegisterPage() {
 
   if (pendingEmail) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-12">
+      <div className="relative flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-12 dark:bg-neutral-950">
+        <div className="absolute right-4 top-4">
+          <ThemeToggle compact />
+        </div>
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-2 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
@@ -147,14 +152,16 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-12">
+    <div className="relative flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-12 dark:bg-neutral-950">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle compact />
+      </div>
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
-          <div className="flex items-center gap-2 pb-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-sm font-bold text-white">
-              B
-            </span>
-            <span className="font-semibold">BizMate AI</span>
+          <div className="pb-2">
+            <Link href="/">
+              <BizMateLogo size="sm" />
+            </Link>
           </div>
           <CardTitle className="text-xl">Create your account</CardTitle>
           <CardDescription>
