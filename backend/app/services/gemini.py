@@ -14,6 +14,11 @@ from pydantic import BaseModel, ValidationError
 from app.core.config import Settings, get_settings
 from app.core.exceptions import AppError
 from app.schemas.ai import GeminiReceiptExtraction, GeminiTextExtraction
+from app.schemas.assistant import (
+    AssistantChatTurn,
+    AssistantSynthesizedReply,
+    AssistantToolPlan,
+)
 from app.schemas.transaction import EXPENSE_CATEGORIES, SALE_CATEGORIES
 
 logger = logging.getLogger("bizmate.ai")
@@ -217,6 +222,76 @@ class GeminiService:
             operation="text_extraction",
             contents=prompt,
             schema_cls=GeminiTextExtraction,
+        )
+
+    async def plan_assistant_tools(
+        self,
+        *,
+        question: str,
+        history: list[AssistantChatTurn],
+        business_name: str,
+        business_type: str,
+        currency: str,
+        reference_date: date | None = None,
+    ) -> AssistantToolPlan:
+        """Select which approved backend financial calculation tools to run."""
+        ref_date = reference_date or _today_sl()
+        history_text = "\n".join(
+            f"{turn.role}: {turn.content}" for turn in history[-6:]
+        )
+        prompt = (
+            f"You are the tool planner for BizMate AI Assistant serving '{business_name}' "
+            f"({business_type}, currency: {currency}).\n"
+            f"Today's local Sri Lanka date is {ref_date.isoformat()}.\n"
+            "Select ONLY from these five approved backend tools:\n"
+            "- get_total_sales(start_date, end_date)\n"
+            "- get_total_expenses(start_date, end_date)\n"
+            "- get_operating_result(start_date, end_date)\n"
+            "- get_recent_transactions(limit, start_date, end_date)\n"
+            "- get_expense_breakdown(start_date, end_date)\n\n"
+            "Rules:\n"
+            "1. Resolve relative time phrases like 'today', 'this week', 'this month', or 'last month' "
+            "into exact YYYY-MM-DD start_date and end_date values relative to Today's date.\n"
+            "2. If no date range is specified, leave start_date and end_date as null.\n"
+            "3. Never invent SQL or write operations. Only select from the 5 tools above.\n"
+            f"Recent conversation:\n{history_text or '(none)'}\n\n"
+            f"Current question: {question}"
+        )
+        return await self._generate_structured(
+            operation="assistant_plan",
+            contents=prompt,
+            schema_cls=AssistantToolPlan,
+        )
+
+    async def synthesize_assistant_answer(
+        self,
+        *,
+        question: str,
+        business_name: str,
+        currency: str,
+        tool_results_json: str,
+        insights: list[str],
+        insufficient_data: bool,
+    ) -> AssistantSynthesizedReply:
+        """Explain verified backend calculation results in clear natural language."""
+        prompt = (
+            f"You are BizMate AI Assistant for '{business_name}' (currency: {currency}).\n"
+            "Answer the business owner's question using ONLY the verified backend results below.\n"
+            "Strict rules:\n"
+            "1. NEVER invent numbers, dates, categories, or transactions not present in Verified Results.\n"
+            "2. If Verified Results show zero transactions or insufficient_data=true, state clearly "
+            "that there are not enough recorded transactions yet for that period.\n"
+            "3. Operating result means recorded sales minus recorded operating expenses — never call it statutory profit.\n"
+            "4. Keep the answer concise, helpful, and easy for a small business owner to read.\n\n"
+            f"User question: {question}\n"
+            f"Insufficient data flag: {insufficient_data}\n"
+            f"Verified Results JSON:\n{tool_results_json}\n\n"
+            f"Verified Insights:\n{insights}"
+        )
+        return await self._generate_structured(
+            operation="assistant_answer",
+            contents=prompt,
+            schema_cls=AssistantSynthesizedReply,
         )
 
 

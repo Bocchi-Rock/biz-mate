@@ -8,11 +8,11 @@
 
 \- Deadline: 5-day hackathon
 
-\- Current development day: Day 3 complete (ready for Day 4)
+\- Current development day: Day 4 complete (ready for Day 5 — Testing, Debugging, Deployment & Submission)
 
-\- Current phase: Day 3 complete — Google Gemini integration, private receipt storage, Universal AI Capture, and confirmation linking
+\- Current phase: Day 4 complete — Controlled Business Brain AI Assistant, verified insights, Lanka Mart demo dataset, and 2-minute demo script
 
-\- Overall status: Days 1–3 implemented and verified (`pytest`, `tsc --noEmit`, `eslint`, `next build`)
+\- Overall status: Days 1–4 feature-complete; ready for Day 5 end-to-end QA and deployment
 
 
 
@@ -92,19 +92,19 @@
 
 \### Day 4 — AI Assistant and Integration
 
-\- \[ ] Build AI Assistant chat interface.
+\- \[x] Build AI Assistant chat interface (`AssistantClient` with session history, suggested questions, tool provenance badges, and verified insights).
 
-\- \[ ] Implement approved financial calculation tools.
+\- \[x] Implement approved financial calculation tools (`get_total_sales`, `get_total_expenses`, `get_operating_result`, `get_recent_transactions`, `get_expense_breakdown`).
 
-\- \[ ] Connect Gemini to verified backend results.
+\- \[x] Connect Gemini to verified backend results (`POST /businesses/{id}/assistant/chat`).
 
-\- \[ ] Test business questions and date ranges.
+\- \[x] Test business questions and date ranges (`backend/tests/test_assistant.py` + `Decimal` insights tests).
 
-\- \[ ] Complete end-to-end frontend/backend integration.
+\- \[x] Complete end-to-end frontend/backend integration (Auth, Onboarding, Dashboard, Transactions, AI Capture, Documents, AI Assistant all share `business_id`).
 
-\- \[ ] Create fictional Lanka Mart demo data.
+\- \[x] Create fictional Lanka Mart demo data (`database/seed.sql` + `docs/demo-assets/lanka-mart-supplier-receipt.png`).
 
-\- \[ ] Prepare and rehearse the two-minute demonstration.
+\- \[x] Prepare and rehearse the two-minute demonstration (`docs/demo-script.md` ready; live rehearsal scheduled for Day 5 QA).
 
 
 
@@ -140,9 +140,9 @@
 
 \## 2. Current Task
 
-\- Task: Day 3 (Gemini AI Service, Private Receipt Storage, Universal AI Capture & Explicit Confirmation Linking).
+\- Task: Day 4 (BizMate AI Assistant / Business Brain, Verified Business Insights, Lanka Mart Demo Data & 2-Minute Demo Script).
 
-\- Status: Completed and verified (`pytest`, `tsc --noEmit`, `eslint`, `next build`).
+\- Status: Completed and verified (`pytest`, `tsc --noEmit`, `eslint`, `next build`). Feature development frozen for Day 5.
 
 \- Owner: Team.
 
@@ -175,6 +175,8 @@
 \- \[x] Day 2 Step 2.3–2.6: Removed email verification blocker via backend `POST /auth/register` (`email_confirm: true`), implemented `Decimal` financial engine, transaction CRUD + filters, `GET /businesses/{id}/dashboard/summary`, and connected `/transactions` and `/dashboard` to real backend APIs.
 
 \- \[x] Day 3: Implemented `GeminiService`, private Supabase Storage upload/signing/cleanup, `/ai/capture/receipt` (with duplicate warnings), `/ai/capture/text`, `/ai/confirm` document linking, signed-URL receipt viewer in Transactions, and wired `UniversalAiCapture` UI.
+
+\- \[x] Day 4: Implemented controlled Business Brain (`POST /businesses/{id}/assistant/chat`) with 5 approved `Decimal` tools, verified business insights, `AssistantClient` chat UI, fictional **Lanka Mart** seed SQL (`database/seed.sql`), sample receipt PNG (`docs/demo-assets/lanka-mart-supplier-receipt.png`), and 2-minute demo script (`docs/demo-script.md`).
 
 \- \[x] Project foundation implemented.
 
@@ -230,9 +232,9 @@
 
 \## 7. Next Steps
 
-1\. Test live receipt upload + Gemini extraction + confirmation end-to-end in the local browser (`/capture` → `/dashboard`).
+1\. Run manual end-to-end testing in the local browser following the Day 4/Day 5 checklist (registration → onboarding as **Lanka Mart** → optional `database/seed.sql` → receipt upload & text capture → confirmation → dashboard → AI Assistant).
 
-2\. Proceed to **Day 4**: BizMate AI Assistant (Business Brain) chat wired to approved backend calculation tools, data-backed insights, Lanka Mart demo dataset, and 2-minute demo rehearsal.
+2\. Proceed to **Day 5**: Bug fixes only (no new major features), deployment verification (Cloudflare Workers frontend + Python backend host), README/architecture docs, and demo video recording.
 
 
 

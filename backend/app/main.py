@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.ai_capture import router as ai_capture_router
+from app.api.assistant import router as assistant_router
 from app.api.auth import router as auth_router
 from app.api.businesses import router as businesses_router
 from app.api.dashboard import router as dashboard_router
@@ -41,6 +42,7 @@ def create_app() -> FastAPI:
     app.include_router(dashboard_router)
     app.include_router(ai_capture_router)
     app.include_router(documents_router)
+    app.include_router(assistant_router)
 
     @app.get("/", tags=["root"])
     def root() -> dict[str, str]:

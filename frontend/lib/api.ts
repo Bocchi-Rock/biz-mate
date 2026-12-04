@@ -1,5 +1,7 @@
 import type {
   AiTransactionProposal,
+  AssistantChatResponse,
+  AssistantChatTurn,
   DashboardSummary,
   DocumentRecord,
   DocumentSignedUrlResponse,
@@ -251,5 +253,22 @@ export async function discardUnconfirmedDocument(
   return apiFetch<{ deleted: boolean; id: string }>(
     `/businesses/${businessId}/documents/${documentId}`,
     { method: "DELETE", token }
+  );
+}
+
+/** Ask BizMate AI Assistant a question backed by verified backend calculation tools. */
+export async function askAssistant(
+  businessId: string,
+  token: string,
+  question: string,
+  history: AssistantChatTurn[]
+): Promise<AssistantChatResponse> {
+  return apiFetch<AssistantChatResponse>(
+    `/businesses/${businessId}/assistant/chat`,
+    {
+      method: "POST",
+      token,
+      body: JSON.stringify({ question, history }),
+    }
   );
 }

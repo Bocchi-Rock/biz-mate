@@ -153,6 +153,24 @@ export interface DocumentSignedUrlResponse {
   expires_in: number;
 }
 
+export interface AssistantChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AssistantToolResult {
+  tool_name: string;
+  parameters: Record<string, unknown>;
+  result: Record<string, unknown>;
+}
+
+export interface AssistantChatResponse {
+  answer: string;
+  tools_used: AssistantToolResult[];
+  insights: string[];
+  insufficient_data: boolean;
+}
+
 export interface HealthResponse {
   status: string;
   service: string;

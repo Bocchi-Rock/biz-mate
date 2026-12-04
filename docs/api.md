@@ -45,3 +45,6 @@ Creates a confirmed Supabase Auth user and `profiles` row (temporary MVP flow wi
 - `GET /businesses/{business_id}/documents` — Lists document metadata for the business.
 - `GET /businesses/{business_id}/documents/{document_id}/url` — Returns a 5-minute signed URL for viewing a private receipt.
 - `DELETE /businesses/{business_id}/documents/{document_id}` — Discards an unlinked receipt when cancelling a proposal.
+
+### AI Assistant / Business Brain (Day 4)
+- `POST /businesses/{business_id}/assistant/chat` — Accepts `{"question": "...", "history": [...]}`. Gemini selects from 5 approved calculation tools (`get_total_sales`, `get_total_expenses`, `get_operating_result`, `get_recent_transactions`, `get_expense_breakdown`), backend executes them with `Decimal` on verified database records, generates factual insights, and returns a grounded answer plus `tools_used`, `insights`, and `insufficient_data`.
