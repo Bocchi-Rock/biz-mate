@@ -2,12 +2,19 @@ import type {
   AiTransactionProposal,
   AssistantChatResponse,
   AssistantChatTurn,
+  Business,
+  BusinessCreateInput,
+  BusinessDeleteResult,
+  BusinessUpdateInput,
   DashboardSummary,
   DocumentRecord,
   DocumentSignedUrlResponse,
   HealthResponse,
+  Profile,
+  ProfileUpdateInput,
   RegisterPayload,
   RegisterResult,
+  ResendVerificationResult,
   Transaction,
   TransactionConfirmInput,
   TransactionConfirmResult,
@@ -84,13 +91,79 @@ export async function checkBackendHealth(): Promise<HealthResponse> {
   return apiFetch<HealthResponse>("/health", { method: "GET" });
 }
 
-/** Register an account via MVP backend endpoint (no email verification needed). */
+/** Register an account via backend (verified via Resend unless DEBUG=true). */
 export async function registerAccount(
   payload: RegisterPayload
 ): Promise<RegisterResult> {
   return apiFetch<RegisterResult>("/auth/register", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+/** Resend account verification email via backend Resend integration. */
+export async function resendVerificationEmail(
+  email: string
+): Promise<ResendVerificationResult> {
+  return apiFetch<ResendVerificationResult>("/auth/resend-verification", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+/** Update the authenticated owner's profile details. */
+export async function updateMyProfile(
+  token: string,
+  payload: ProfileUpdateInput
+): Promise<Profile> {
+  return apiFetch<Profile>("/auth/profile", {
+    method: "PATCH",
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+/** List all businesses owned by the authenticated user. */
+export async function listBusinesses(token: string): Promise<Business[]> {
+  return apiFetch<Business[]>("/businesses", {
+    method: "GET",
+    token,
+  });
+}
+
+/** Create a new business owned by the authenticated user. */
+export async function createBusiness(
+  token: string,
+  payload: BusinessCreateInput
+): Promise<Business> {
+  return apiFetch<Business>("/businesses", {
+    method: "POST",
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Update an existing business's settings (name, type, currency). */
+export async function updateBusiness(
+  businessId: string,
+  token: string,
+  payload: BusinessUpdateInput
+): Promise<Business> {
+  return apiFetch<Business>(`/businesses/${businessId}`, {
+    method: "PATCH",
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Delete a secondary business (only allowed when owner has more than one business). */
+export async function deleteBusiness(
+  businessId: string,
+  token: string
+): Promise<BusinessDeleteResult> {
+  return apiFetch<BusinessDeleteResult>(`/businesses/${businessId}`, {
+    method: "DELETE",
+    token,
   });
 }
 

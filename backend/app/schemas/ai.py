@@ -157,6 +157,12 @@ class TextCaptureRequest(BaseModel):
         return cleaned
 
 
+class GeminiTextBatchExtraction(BaseModel):
+    """Structured JSON schema allowing Gemini to extract one or more transactions from text."""
+
+    transactions: list[GeminiTextExtraction] = Field(default_factory=list)
+
+
 class TransactionProposalResponse(BaseModel):
     """Editable AI transaction proposal returned to the user before saving."""
 
@@ -177,6 +183,10 @@ class TransactionProposalResponse(BaseModel):
     needs_clarification: bool = False
     clarification_question: str | None = None
     duplicate_warning: str | None = None
+    additional_proposals: list["TransactionProposalResponse"] = Field(default_factory=list)
+
+
+TransactionProposalResponse.model_rebuild()
 
 
 class TransactionConfirmRequest(BaseModel):

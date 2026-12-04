@@ -40,6 +40,7 @@ export default async function DashboardPage() {
       <BackendHealthBadge />
 
       <DashboardClient
+        key={business.id}
         businessId={business.id}
         currency={business.currency}
       />

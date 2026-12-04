@@ -3,8 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Loader2 } from "lucide-react";
-import { registerAccount } from "@/lib/api";
+import { ArrowRight, CheckCircle2, Loader2, Mail } from "lucide-react";
+import { registerAccount, resendVerificationEmail } from "@/lib/api";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,10 @@ export default function RegisterPage() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
+  const [resending, setResending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [pendingEmail, setPendingEmail] = React.useState<string | null>(null);
+  const [resendMessage, setResendMessage] = React.useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -41,11 +44,17 @@ export default function RegisterPage() {
     try {
       const normalizedEmail = email.trim().toLowerCase();
 
-      await registerAccount({
+      const result = await registerAccount({
         full_name: fullName.trim(),
         email: normalizedEmail,
         password,
       });
+
+      if (result.verification_required) {
+        setPendingEmail(normalizedEmail);
+        setResendMessage(null);
+        return;
+      }
 
       const supabase = createClient();
       const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -65,6 +74,76 @@ export default function RegisterPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleResend() {
+    if (!pendingEmail) return;
+    setResending(true);
+    setError(null);
+    setResendMessage(null);
+    try {
+      const res = await resendVerificationEmail(pendingEmail);
+      setResendMessage(res.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to resend verification email.");
+    } finally {
+      setResending(false);
+    }
+  }
+
+  if (pendingEmail) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-12">
+        <Card className="w-full max-w-md">
+          <CardHeader className="space-y-2 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+              <Mail className="h-6 w-6" />
+            </div>
+            <CardTitle className="text-xl">Verify your email</CardTitle>
+            <CardDescription>
+              We sent a verification link to{" "}
+              <span className="font-medium text-neutral-900">{pendingEmail}</span>.
+              Open the link in your inbox to activate your account.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {error ? <Alert variant="destructive">{error}</Alert> : null}
+            {resendMessage ? (
+              <Alert variant="success">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>{resendMessage}</span>
+                </div>
+              </Alert>
+            ) : null}
+
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              disabled={resending}
+              onClick={() => void handleResend()}
+            >
+              {resending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Sending email...
+                </>
+              ) : (
+                "Resend verification email"
+              )}
+            </Button>
+
+            <p className="text-center text-sm text-neutral-600">
+              Already verified?{" "}
+              <Link href="/login" className="font-medium text-emerald-700 hover:underline">
+                Sign in
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (

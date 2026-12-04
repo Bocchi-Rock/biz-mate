@@ -172,11 +172,12 @@ def _token(user_id: str) -> str:
     return jwt.encode(payload, TEST_JWT_SECRET, algorithm="HS256")
 
 
-def _client() -> tuple[TestClient, FakeLedgerSupabase]:
+def _client(*, debug: bool = True) -> tuple[TestClient, FakeLedgerSupabase]:
     app = create_app()
     fake_db = FakeLedgerSupabase()
     settings = Settings(
         app_env="test",
+        debug=debug,
         supabase_url="https://example.supabase.co",
         supabase_anon_key="anon-key",
         supabase_service_role_key="service-role-key",

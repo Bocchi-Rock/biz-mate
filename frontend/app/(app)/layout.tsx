@@ -7,12 +7,14 @@ export default async function ProtectedAppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { business } = await requireUserAndBusiness();
+  const { business, businesses } = await requireUserAndBusiness();
 
   return (
     <AppShell
       businessName={business.business_name}
       currency={business.currency}
+      activeBusinessId={business.id}
+      businesses={businesses}
     >
       {children}
     </AppShell>

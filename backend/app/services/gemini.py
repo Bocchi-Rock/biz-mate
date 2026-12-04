@@ -13,7 +13,11 @@ from pydantic import BaseModel, ValidationError
 
 from app.core.config import Settings, get_settings
 from app.core.exceptions import AppError
-from app.schemas.ai import GeminiReceiptExtraction, GeminiTextExtraction
+from app.schemas.ai import (
+    GeminiReceiptExtraction,
+    GeminiTextBatchExtraction,
+    GeminiTextExtraction,
+)
 from app.schemas.assistant import (
     AssistantChatTurn,
     AssistantSynthesizedReply,
@@ -88,6 +92,9 @@ def _text_prompt(
         f"4. Allowed sale categories: {', '.join(SALE_CATEGORIES)}.\n"
         f"5. Allowed expense categories: {', '.join(EXPENSE_CATEGORIES)}.\n"
         "6. Default currency to 'LKR' when rupees/Rs./LKR are mentioned or implied.\n"
+        "7. If the user's message describes multiple separate sales or expenses "
+        "(e.g. a sale AND an electricity expense), extract EACH transaction as its own "
+        "entry in the transactions list.\n"
         f"User input: {text}"
     )
 
@@ -95,9 +102,9 @@ def _text_prompt(
 class GeminiService:
     """Server-side Google Gemini wrapper with structured JSON output and retries."""
 
-    def __init__(self, api_key: str, model: str = "gemini-2.5-flash") -> None:
+    def __init__(self, api_key: str, model: str = "gemini-3.5-flash-lite") -> None:
         self.api_key = api_key.strip()
-        self.model = model.strip() or "gemini-2.5-flash"
+        self.model = model.strip() or "gemini-3.5-flash-lite"
 
     def _get_client(self) -> genai.Client:
         if not self.api_key or "your-gemini-api-key" in self.api_key:
@@ -163,14 +170,19 @@ class GeminiService:
             except Exception as exc:
                 last_error = exc
                 elapsed_ms = int((time.monotonic() - started) * 1000)
+                status_code = getattr(exc, "code", None)
                 logger.warning(
-                    "gemini_attempt_failed operation=%s model=%s attempt=%d latency_ms=%d error=%s",
+                    "gemini_attempt_failed operation=%s model=%s attempt=%d latency_ms=%d error=%s detail=%s",
                     operation,
                     self.model,
                     attempt + 1,
                     elapsed_ms,
                     type(exc).__name__,
+                    str(exc),
                 )
+                # Do not retry non-transient 4xx client errors (except 429 rate limits).
+                if isinstance(status_code, int) and 400 <= status_code < 500 and status_code != 429:
+                    break
                 if attempt < max_retries:
                     await asyncio.sleep(0.5 * (attempt + 1))
 
@@ -200,6 +212,38 @@ class GeminiService:
             schema_cls=GeminiReceiptExtraction,
         )
 
+    async def extract_text_transactions(
+        self,
+        *,
+        text: str,
+        business_name: str,
+        business_type: str,
+        default_currency: str = "LKR",
+        reference_date: date | None = None,
+    ) -> list[GeminiTextExtraction]:
+        """Interpret natural-language input into one or more structured transaction proposals."""
+        ref_date = reference_date or _today_sl()
+        prompt = _text_prompt(
+            text=text,
+            business_name=business_name,
+            business_type=business_type,
+            default_currency=default_currency,
+            reference_date=ref_date,
+        )
+        batch = await self._generate_structured(
+            operation="text_extraction",
+            contents=prompt,
+            schema_cls=GeminiTextBatchExtraction,
+        )
+        if batch.transactions:
+            return batch.transactions
+        return [
+            GeminiTextExtraction(
+                needs_clarification=True,
+                clarification_question="Could not identify a transaction. Please enter the amount and details manually.",
+            )
+        ]
+
     async def extract_text_transaction(
         self,
         *,
@@ -209,20 +253,15 @@ class GeminiService:
         default_currency: str = "LKR",
         reference_date: date | None = None,
     ) -> GeminiTextExtraction:
-        """Interpret natural-language transaction text into a structured proposal."""
-        ref_date = reference_date or _today_sl()
-        prompt = _text_prompt(
+        """Interpret natural-language transaction text into a single structured proposal."""
+        results = await self.extract_text_transactions(
             text=text,
             business_name=business_name,
             business_type=business_type,
             default_currency=default_currency,
-            reference_date=ref_date,
+            reference_date=reference_date,
         )
-        return await self._generate_structured(
-            operation="text_extraction",
-            contents=prompt,
-            schema_cls=GeminiTextExtraction,
-        )
+        return results[0]
 
     async def plan_assistant_tools(
         self,

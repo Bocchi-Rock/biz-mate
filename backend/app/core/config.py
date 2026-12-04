@@ -9,7 +9,9 @@ class Settings(BaseSettings):
 
     app_name: str = "BizMate AI API"
     app_env: str = "development"
+    debug: bool = False
     frontend_origin: str = "http://localhost:3000"
+    app_base_url: str = ""
 
     supabase_url: str = ""
     supabase_anon_key: str = ""
@@ -18,7 +20,10 @@ class Settings(BaseSettings):
     supabase_receipts_bucket: str = "receipts"
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
+
+    resend_api_key: str = ""
+    resend_from_email: str = "BizMate AI <onboarding@resend.dev>"
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -31,6 +36,12 @@ class Settings(BaseSettings):
         """Return configured CORS origins from comma-separated FRONTEND_ORIGIN."""
         origins = [origin.strip() for origin in self.frontend_origin.split(",") if origin.strip()]
         return origins or ["http://localhost:3000"]
+
+    @property
+    def public_app_url(self) -> str:
+        """Return the primary frontend URL used for links in transactional emails."""
+        base = self.app_base_url.strip() or self.cors_origins[0]
+        return base.rstrip("/")
 
     @property
     def supabase_configured(self) -> bool:

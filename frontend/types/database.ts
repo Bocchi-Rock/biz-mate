@@ -131,6 +131,7 @@ export interface AiTransactionProposal {
   needs_clarification: boolean;
   clarification_question: string | null;
   duplicate_warning: string | null;
+  additional_proposals?: AiTransactionProposal[];
 }
 
 export interface TransactionConfirmInput {
@@ -179,6 +180,27 @@ export interface HealthResponse {
   supabase_configured: boolean;
 }
 
+export interface BusinessCreateInput {
+  business_name: string;
+  business_type: string;
+  currency: string;
+}
+
+export interface BusinessUpdateInput {
+  business_name?: string;
+  business_type?: string;
+  currency?: string;
+}
+
+export interface BusinessDeleteResult {
+  deleted: boolean;
+  id: string;
+}
+
+export interface ProfileUpdateInput {
+  full_name: string;
+}
+
 export interface RegisterPayload {
   full_name: string;
   email: string;
@@ -189,4 +211,11 @@ export interface RegisterResult {
   id: string;
   email: string;
   full_name: string;
+  verification_required?: boolean;
+  message?: string;
+}
+
+export interface ResendVerificationResult {
+  sent: boolean;
+  message: string;
 }

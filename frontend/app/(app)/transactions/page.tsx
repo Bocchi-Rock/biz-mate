@@ -28,6 +28,7 @@ export default async function TransactionsPage() {
       </div>
 
       <TransactionsClient
+        key={business.id}
         businessId={business.id}
         currency={business.currency}
       />

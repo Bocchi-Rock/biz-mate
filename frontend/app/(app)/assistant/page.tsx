@@ -20,6 +20,7 @@ export default async function AssistantPage() {
       </div>
 
       <AssistantClient
+        key={business.id}
         businessId={business.id}
         businessName={business.business_name}
         currency={business.currency}

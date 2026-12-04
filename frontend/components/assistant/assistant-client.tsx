@@ -179,7 +179,9 @@ export function AssistantClient({
                     {msg.content}
                   </div>
 
-                  {msg.toolsUsed && msg.toolsUsed.length > 0 ? (
+                  {process.env.NODE_ENV !== "production" &&
+                  msg.toolsUsed &&
+                  msg.toolsUsed.length > 0 ? (
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[11px] text-neutral-500">
                         Verified tools:

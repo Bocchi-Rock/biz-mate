@@ -48,7 +48,7 @@
 
 
 
-\### Day 2 — Backend and Financial Dashboard
+### Day 2 — Backend and Financial Dashboard
 
 - [x] Implement FastAPI configuration and authentication (`ErrorResponse` handlers, `SupabaseClient`, HS256/JWKS Supabase JWT verification).
 
@@ -178,6 +178,8 @@
 
 - [x] Day 4: Implemented controlled Business Brain (`POST /businesses/{id}/assistant/chat`) with 5 approved `Decimal` tools, verified business insights, `AssistantClient` chat UI, fictional **Lanka Mart** seed SQL (`database/seed.sql`), sample receipt PNG (`docs/demo-assets/lanka-mart-supplier-receipt.png`), and 2-minute demo script (`docs/demo-script.md`).
 
+- [x] Day 5 (Settings, Multi-Business & Resend Verification): Added customizable Settings (`PATCH /businesses/{id}`, `PATCH /auth/profile`), multi-business creation/switching (`bizmate_active_business_id` cookie + sidebar switcher) & name-confirmed business deletion (`DELETE /businesses/{id}` blocked on last remaining business), plus Resend API email verification (`/auth/confirm`, `/auth/resend-verification`) with `DEBUG=true` bypass.
+
 - [x] Project foundation implemented.
 
 
@@ -212,7 +214,9 @@
 
 - AI-generated transactions require explicit user confirmation.
 
-- **Registration without email verification (temporary MVP decision):** Email confirmation prompt was removed from `/register` because no mail server/SMTP provider is configured yet. Registration uses backend `POST /auth/register` (`email_confirm: true` via Supabase Admin API) followed by immediate `signInWithPassword` so testing works without email verification. Re-enable email verification once an email provider is configured.
+- **Email verification via Resend + `DEBUG` toggle:** `POST /auth/register` creates an unconfirmed user via Supabase Auth Admin `generate_link` and delivers a verification link (`/auth/confirm`) through the Resend HTTP API (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`) when `DEBUG=false`. Setting `DEBUG=true` in `backend/.env` skips email verification for rapid local testing.
+
+- **Multi-business support per owner:** `public.businesses` links multiple businesses to a single `owner_id` without schema changes. Frontend tracks the active business via the `bizmate_active_business_id` cookie with a sidebar switcher, inline creation, editable Settings (`PATCH /businesses/{id}`, `PATCH /auth/profile`), and name-confirmed deletion (`DELETE /businesses/{id}`, blocked for the last remaining business).
 
 
 

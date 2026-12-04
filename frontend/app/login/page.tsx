@@ -3,7 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2, Mail } from "lucide-react";
+import { resendVerificationEmail } from "@/lib/api";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { Button } from "@/components/ui/button";
@@ -16,16 +17,25 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") || "/dashboard";
+  const queryError = searchParams.get("error");
+  const isVerified = searchParams.get("verified") === "1";
   const { isConfigured } = getSupabaseConfig();
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const [resending, setResending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(queryError);
+  const [notice, setNotice] = React.useState<string | null>(
+    isVerified ? "Email verified! Sign in to continue." : null
+  );
+  const [showResend, setShowResend] = React.useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
+    setShowResend(false);
 
     if (!isConfigured) {
       setError("Supabase environment variables are not configured in frontend/.env.local.");
@@ -42,6 +52,9 @@ function LoginForm() {
 
       if (signInError) {
         setError(signInError.message);
+        if (signInError.message.toLowerCase().includes("confirm")) {
+          setShowResend(true);
+        }
         return;
       }
 
@@ -51,6 +64,26 @@ function LoginForm() {
       setError(err instanceof Error ? err.message : "Failed to sign in.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleResend() {
+    const cleaned = email.trim().toLowerCase();
+    if (!cleaned) {
+      setError("Enter your email address first to resend the verification email.");
+      return;
+    }
+    setResending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await resendVerificationEmail(cleaned);
+      setNotice(res.message);
+      setShowResend(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to resend verification email.");
+    } finally {
+      setResending(false);
     }
   }
 
@@ -78,7 +111,30 @@ function LoginForm() {
           </Alert>
         ) : null}
 
+        {notice ? <Alert variant="success">{notice}</Alert> : null}
         {error ? <Alert variant="destructive">{error}</Alert> : null}
+        {showResend ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full"
+            disabled={resending}
+            onClick={() => void handleResend()}
+          >
+            {resending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Sending verification email...
+              </>
+            ) : (
+              <>
+                <Mail className="h-4 w-4" />
+                Resend verification email
+              </>
+            )}
+          </Button>
+        ) : null}
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div className="space-y-2">

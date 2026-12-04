@@ -113,10 +113,31 @@ export function UniversalAiCapture({
   const [textInput, setTextInput] = React.useState("");
   const [processing, setProcessing] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
-  const [proposal, setProposal] = React.useState<EditableProposal | null>(null);
+  const [pendingProposals, setPendingProposals] = React.useState<EditableProposal[]>([]);
   const [savedNotice, setSavedNotice] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  const proposal = pendingProposals[0] ?? null;
+
+  function setProposal(
+    next:
+      | EditableProposal
+      | null
+      | ((prev: EditableProposal | null) => EditableProposal | null)
+  ) {
+    setPendingProposals((prevList) => {
+      const current = prevList[0] ?? null;
+      const resolved = typeof next === "function" ? next(current) : next;
+      if (resolved === null) {
+        return prevList.slice(1);
+      }
+      if (prevList.length === 0) {
+        return [resolved];
+      }
+      return [resolved, ...prevList.slice(1)];
+    });
+  }
 
   React.useEffect(() => {
     return () => {
@@ -201,7 +222,11 @@ export function UniversalAiCapture({
           ? await captureReceiptWithAi(businessId, token, selectedFile!)
           : await captureTextWithAi(businessId, token, textInput.trim());
 
-      setProposal(toEditableProposal(extracted, currency));
+      const allProposals = [
+        extracted,
+        ...(extracted.additional_proposals ?? []),
+      ].map((item) => toEditableProposal(item, currency));
+      setPendingProposals(allProposals);
     } catch (err) {
       setError(
         err instanceof Error
@@ -280,23 +305,32 @@ export function UniversalAiCapture({
         document_id: proposal.document_id,
       });
 
+      const remainingCount = Math.max(pendingProposals.length - 1, 0);
       setSavedNotice(
         `Saved ${result.transaction.transaction_type} of ${formatMoney(
           result.transaction.amount,
           currency
         )} (${result.transaction.category})${
           result.linked_document_id ? " with linked receipt" : ""
-        }.`
+        }.${
+          remainingCount > 0
+            ? ` ${remainingCount} more extracted transaction${
+                remainingCount === 1 ? "" : "s"
+              } ready to review below.`
+            : ""
+        }`
       );
       setProposal(null);
-      setTextInput("");
-      setSelectedFile(null);
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-        setPreviewUrl(null);
-      }
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
+      if (remainingCount === 0) {
+        setTextInput("");
+        setSelectedFile(null);
+        if (previewUrl) {
+          URL.revokeObjectURL(previewUrl);
+          setPreviewUrl(null);
+        }
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
       }
     } catch (err) {
       setError(
@@ -541,6 +575,13 @@ export function UniversalAiCapture({
                 onSubmit={(e) => void handleConfirmProposal(e)}
                 className="space-y-4"
               >
+                {pendingProposals.length > 1 ? (
+                  <Alert variant="success">
+                    <strong>{pendingProposals.length} transactions detected</strong> — review
+                    and confirm each proposal one by one below.
+                  </Alert>
+                ) : null}
+
                 {proposal.duplicate_warning ? (
                   <Alert variant="warning" className="flex items-start gap-2.5">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />

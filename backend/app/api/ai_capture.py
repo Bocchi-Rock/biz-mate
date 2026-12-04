@@ -12,6 +12,7 @@ from app.core.exceptions import AppError, ForbiddenError, NotFoundError
 from app.core.security import require_business_owner
 from app.core.supabase import SupabaseClient, get_supabase_client
 from app.schemas.ai import (
+    GeminiTextExtraction,
     TransactionConfirmRequest,
     TransactionConfirmResponse,
     TransactionProposalResponse,
@@ -188,24 +189,10 @@ async def capture_receipt(
     )
 
 
-@router.post(
-    "/businesses/{business_id}/ai/capture/text",
-    response_model=TransactionProposalResponse,
-    summary="Interpret a natural-language transaction into an editable proposal via Gemini",
-)
-async def capture_text(
-    payload: TextCaptureRequest,
-    business: BusinessResponse = Depends(require_business_owner),
-    gemini: GeminiService = Depends(get_gemini_service),
+def _build_text_proposal(
+    extracted: GeminiTextExtraction,
+    default_currency: str,
 ) -> TransactionProposalResponse:
-    """Interpret plain-language business input via Gemini without saving to the ledger."""
-    extracted = await gemini.extract_text_transaction(
-        text=payload.text,
-        business_name=business.business_name,
-        business_type=business.business_type,
-        default_currency=business.currency,
-    )
-
     return TransactionProposalResponse(
         source="text",
         is_readable=True,
@@ -215,7 +202,7 @@ async def capture_text(
             if extracted.amount is not None
             else None
         ),
-        currency=extracted.currency or business.currency,
+        currency=extracted.currency or default_currency,
         description=extracted.description,
         category=extracted.suggested_category,
         transaction_date=extracted.transaction_date,
@@ -223,6 +210,40 @@ async def capture_text(
         needs_clarification=extracted.needs_clarification,
         clarification_question=extracted.clarification_question,
     )
+
+
+@router.post(
+    "/businesses/{business_id}/ai/capture/text",
+    response_model=TransactionProposalResponse,
+    summary="Interpret a natural-language transaction into one or more editable proposals via Gemini",
+)
+async def capture_text(
+    payload: TextCaptureRequest,
+    business: BusinessResponse = Depends(require_business_owner),
+    gemini: GeminiService = Depends(get_gemini_service),
+) -> TransactionProposalResponse:
+    """Interpret plain-language business input via Gemini without saving to the ledger."""
+    if hasattr(gemini, "extract_text_transactions"):
+        extracted_list = await gemini.extract_text_transactions(
+            text=payload.text,
+            business_name=business.business_name,
+            business_type=business.business_type,
+            default_currency=business.currency,
+        )
+    else:
+        single = await gemini.extract_text_transaction(
+            text=payload.text,
+            business_name=business.business_name,
+            business_type=business.business_type,
+            default_currency=business.currency,
+        )
+        extracted_list = [single]
+
+    proposals = [_build_text_proposal(item, business.currency) for item in extracted_list]
+    primary = proposals[0]
+    if len(proposals) > 1:
+        primary.additional_proposals = proposals[1:]
+    return primary
 
 
 @router.post(

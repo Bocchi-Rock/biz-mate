@@ -22,14 +22,23 @@ All HTTP, validation, authentication, and authorization errors return:
 Verifies backend service availability and environment readiness.
 
 ### `POST /auth/register`
-Creates a confirmed Supabase Auth user and `profiles` row (temporary MVP flow without an SMTP mail server).
+Creates a Supabase Auth user and `profiles` row. When `DEBUG=true`, marks the user confirmed immediately; when `DEBUG=false`, generates a signup token and sends a verification email via Resend pointing to `/auth/confirm`.
+
+### `POST /auth/resend-verification`
+Resends an email verification link via Resend for an unconfirmed account (no-op when `DEBUG=true`).
 
 ## Protected Endpoints (Require `Authorization: Bearer <supabase_access_token>`)
 
+### Owner Profile
+- `GET /auth/me` — Returns the authenticated owner's profile (`id`, `full_name`, `email`).
+- `PATCH /auth/profile` — Updates the owner's `full_name` in `profiles` and Supabase Auth metadata.
+
 ### Businesses
 - `GET /businesses` — Lists all businesses owned by the authenticated user.
-- `POST /businesses` — Creates a business (`owner_id` derived strictly from JWT).
+- `POST /businesses` — Creates a business (`owner_id` derived strictly from JWT; supports multiple businesses per owner).
 - `GET /businesses/{business_id}` — Retrieves a single business after ownership check.
+- `PATCH /businesses/{business_id}` — Updates `business_name`, `business_type`, or `currency` after ownership check.
+- `DELETE /businesses/{business_id}` — Deletes a business and cleans up stored receipt objects (blocked if owner has only 1 business).
 
 ### Transactions & Dashboard
 - `GET /businesses/{business_id}/transactions` — Lists transactions (`transaction_type`, `category`, `start_date`, `end_date`, `limit`, `offset`).

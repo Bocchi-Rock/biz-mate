@@ -457,3 +457,43 @@ def test_confirm_proposal_links_document_and_enforces_ownership() -> None:
         },
     )
     assert reconfirm.status_code == 409
+
+
+def test_text_capture_extracts_multiple_transactions() -> None:
+    """Multi-transaction text input returns primary proposal plus additional_proposals."""
+
+    class BatchFakeGemini(FakeGeminiService):
+        async def extract_text_transactions(self, **kwargs: Any) -> list[GeminiTextExtraction]:
+            return [
+                GeminiTextExtraction(
+                    transaction_type="sale",
+                    amount=Decimal("12500.00"),
+                    currency="LKR",
+                    description="Sold groceries",
+                    suggested_category="Product Sales",
+                    transaction_date=date(2026, 12, 4),
+                ),
+                GeminiTextExtraction(
+                    transaction_type="expense",
+                    amount=Decimal("2000.00"),
+                    currency="LKR",
+                    description="Paid for electricity",
+                    suggested_category="Electricity",
+                    transaction_date=date(2026, 12, 4),
+                ),
+            ]
+
+    client, _ = _client(BatchFakeGemini())
+    resp = client.post(
+        f"/businesses/{BIZ_A_ID}/ai/capture/text",
+        headers={"Authorization": f"Bearer {_token(USER_A_ID)}"},
+        json={"text": "I sold groceries worth 12,500 rupees today. and paid 2,000 rupees for electricity"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["transaction_type"] == "sale"
+    assert body["amount"] == "12500.00"
+    assert len(body["additional_proposals"]) == 1
+    assert body["additional_proposals"][0]["transaction_type"] == "expense"
+    assert body["additional_proposals"][0]["amount"] == "2000.00"
+    assert body["additional_proposals"][0]["category"] == "Electricity"

@@ -13,12 +13,15 @@ import {
   Menu,
   X,
   Building2,
+  Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { setActiveBusinessCookie } from "@/lib/active-business";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
+import type { Business } from "@/types/database";
 
 interface NavItem {
   href: string;
@@ -37,16 +40,29 @@ const NAV_ITEMS: NavItem[] = [
 export function AppShell({
   businessName,
   currency = "LKR",
+  activeBusinessId,
+  businesses = [],
   children,
 }: {
   businessName?: string;
   currency?: string;
+  activeBusinessId?: string;
+  businesses?: Business[];
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [signingOut, setSigningOut] = React.useState(false);
+
+  function handleBusinessSwitch(nextBusinessId: string) {
+    if (!nextBusinessId || nextBusinessId === activeBusinessId) {
+      return;
+    }
+    setActiveBusinessCookie(nextBusinessId);
+    setMobileOpen(false);
+    router.refresh();
+  }
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -100,16 +116,39 @@ export function AppShell({
           </div>
         </div>
 
-        <div className="border-b border-neutral-100 px-4 py-3">
+        <div className="border-b border-neutral-100 px-4 py-3 space-y-2">
           <div className="flex items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2">
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2 flex-1">
               <Building2 className="h-4 w-4 shrink-0 text-emerald-600" />
-              <span className="truncate text-xs font-medium text-neutral-800">
-                {businessName || "My Business"}
-              </span>
+              {businesses.length > 1 ? (
+                <select
+                  aria-label="Switch active business"
+                  value={activeBusinessId ?? businesses[0]?.id ?? ""}
+                  onChange={(e) => handleBusinessSwitch(e.target.value)}
+                  className="w-full min-w-0 truncate bg-transparent text-xs font-medium text-neutral-800 focus:outline-none cursor-pointer"
+                >
+                  {businesses.map((biz) => (
+                    <option key={biz.id} value={biz.id}>
+                      {biz.business_name} ({biz.currency})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="truncate text-xs font-medium text-neutral-800">
+                  {businessName || "My Business"}
+                </span>
+              )}
             </div>
             <Badge variant="default">{currency}</Badge>
           </div>
+          <Link
+            href="/onboarding?new=1"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center gap-1.5 px-1 text-xs font-medium text-emerald-700 hover:text-emerald-800"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Add another business</span>
+          </Link>
         </div>
 
         <nav className="flex-1 space-y-1 p-3" aria-label="Main navigation">

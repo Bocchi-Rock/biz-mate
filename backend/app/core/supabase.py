@@ -108,6 +108,131 @@ class SupabaseClient:
 
         return response.json()
 
+    async def generate_auth_link(
+        self,
+        *,
+        link_type: str,
+        email: str,
+        password: str | None = None,
+        full_name: str | None = None,
+        redirect_to: str | None = None,
+    ) -> dict[str, Any]:
+        """Generate a Supabase Auth confirmation/magiclink token via Admin API."""
+        endpoint = f"{self.base_url}/auth/v1/admin/generate_link"
+        body: dict[str, Any] = {
+            "type": link_type,
+            "email": email,
+        }
+        if password is not None:
+            body["password"] = password
+        if full_name is not None:
+            body["data"] = {"full_name": full_name}
+        if redirect_to:
+            body["redirect_to"] = redirect_to
+
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                response = await client.post(
+                    endpoint,
+                    headers=self._headers(),
+                    json=body,
+                )
+        except httpx.HTTPError as exc:
+            raise UpstreamServiceError(f"Unable to reach Supabase Auth: {exc}") from exc
+
+        if response.status_code in (400, 422):
+            message = response.text
+            try:
+                err_json = response.json()
+                message = err_json.get("msg") or err_json.get("message") or message
+            except ValueError:
+                pass
+            if "already" in message.lower() or "registered" in message.lower():
+                raise AppError(
+                    "An account with this email already exists.",
+                    status_code=409,
+                    code="conflict",
+                )
+            raise AppError(message, status_code=400, code="bad_request")
+
+        if response.status_code >= 400:
+            raise UpstreamServiceError(
+                f"Supabase Auth error ({response.status_code}): {response.text}"
+            )
+
+        return response.json()
+
+    async def find_user_by_email(self, *, email: str) -> dict[str, Any] | None:
+        """Find a Supabase Auth user by exact email address via Admin API."""
+        endpoint = f"{self.base_url}/auth/v1/admin/users"
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                response = await client.get(
+                    endpoint,
+                    headers=self._headers(),
+                    params={"filter": email, "page": "1", "per_page": "50"},
+                )
+        except httpx.HTTPError as exc:
+            raise UpstreamServiceError(f"Unable to reach Supabase Auth: {exc}") from exc
+
+        if response.status_code >= 400:
+            raise UpstreamServiceError(
+                f"Supabase Auth lookup error ({response.status_code}): {response.text}"
+            )
+
+        data = response.json()
+        users = data.get("users") if isinstance(data, dict) else None
+        if not isinstance(users, list):
+            return None
+
+        target = email.strip().lower()
+        for user in users:
+            if isinstance(user, dict) and str(user.get("email", "")).strip().lower() == target:
+                return user
+        return None
+
+    async def update_user_metadata(
+        self,
+        *,
+        user_id: str,
+        user_metadata: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Update user_metadata on an existing Supabase Auth user."""
+        endpoint = f"{self.base_url}/auth/v1/admin/users/{user_id}"
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                response = await client.put(
+                    endpoint,
+                    headers=self._headers(),
+                    json={"user_metadata": user_metadata},
+                )
+        except httpx.HTTPError as exc:
+            raise UpstreamServiceError(f"Unable to reach Supabase Auth: {exc}") from exc
+
+        if response.status_code >= 400:
+            raise UpstreamServiceError(
+                f"Supabase Auth update error ({response.status_code}): {response.text}"
+            )
+
+        return response.json()
+
+    async def delete_auth_user(self, *, user_id: str) -> None:
+        """Delete a Supabase Auth user via Admin API (used for cleanup on failed signup email)."""
+        endpoint = f"{self.base_url}/auth/v1/admin/users/{user_id}"
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                response = await client.delete(
+                    endpoint,
+                    headers=self._headers(),
+                )
+        except httpx.HTTPError as exc:
+            raise UpstreamServiceError(f"Unable to reach Supabase Auth: {exc}") from exc
+
+        if response.status_code >= 400 and response.status_code != 404:
+            raise UpstreamServiceError(
+                f"Supabase Auth delete error ({response.status_code}): {response.text}"
+            )
+
     async def select(
         self,
         table: str,
