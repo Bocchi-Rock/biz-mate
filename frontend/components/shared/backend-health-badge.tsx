@@ -59,10 +59,10 @@ export function BackendHealthBadge() {
   }, []);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
       <div className="flex items-center gap-2.5 text-sm">
-        <Activity className="h-4 w-4 text-emerald-600" />
-        <span className="font-medium text-neutral-800">Backend API:</span>
+        <Activity className="h-4 w-4 text-primary" />
+        <span className="font-medium text-foreground">Backend API:</span>
         {loading ? (
           <Badge variant="neutral">Checking /health...</Badge>
         ) : health ? (
@@ -73,7 +73,7 @@ export function BackendHealthBadge() {
           <Badge variant="destructive">Offline</Badge>
         )}
         {error ? (
-          <span className="text-xs text-red-600">{error}</span>
+          <span className="text-xs text-destructive">{error}</span>
         ) : null}
       </div>
       <Button

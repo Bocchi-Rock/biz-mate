@@ -128,77 +128,87 @@ export function DashboardClient({
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className="transition-shadow hover:shadow-md">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-neutral-600">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Recorded Sales
             </CardTitle>
-            <TrendingUp className="h-4 w-4 text-emerald-600" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+              <TrendingUp className="h-4 w-4" />
+            </span>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-neutral-900">
+            <p className="text-2xl font-bold text-foreground">
               {formatMoney(summary.total_sales, currency)}
             </p>
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               Confirmed sales revenue
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="transition-shadow hover:shadow-md">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-neutral-600">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Recorded Expenses
             </CardTitle>
-            <Wallet className="h-4 w-4 text-neutral-500" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/12 text-rose-600 dark:text-rose-400">
+              <Wallet className="h-4 w-4" />
+            </span>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-neutral-900">
+            <p className="text-2xl font-bold text-foreground">
               {formatMoney(summary.total_expenses, currency)}
             </p>
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               Confirmed operating expenses
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="transition-shadow hover:shadow-md">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-neutral-600">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Operating Result
             </CardTitle>
-            <ArrowUpRight
-              className={`h-4 w-4 ${
-                isNegativeOperatingResult ? "text-red-600" : "text-emerald-600"
+            <span
+              className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+                isNegativeOperatingResult
+                  ? "bg-rose-500/12 text-rose-600 dark:text-rose-400"
+                  : "bg-sky-500/12 text-sky-600 dark:text-sky-400"
               }`}
-            />
+            >
+              <ArrowUpRight className="h-4 w-4" />
+            </span>
           </CardHeader>
           <CardContent>
             <p
               className={`text-2xl font-bold ${
-                isNegativeOperatingResult ? "text-red-600" : "text-emerald-700"
+                isNegativeOperatingResult ? "text-destructive" : "text-brand"
               }`}
             >
               {formatMoney(summary.operating_result, currency)}
             </p>
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               {summary.operating_result_note}
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="transition-shadow hover:shadow-md">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-neutral-600">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Transactions
             </CardTitle>
-            <Receipt className="h-4 w-4 text-neutral-500" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-400">
+              <Receipt className="h-4 w-4" />
+            </span>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-neutral-900">
+            <p className="text-2xl font-bold text-foreground">
               {summary.transaction_count}
             </p>
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               Verified records in database
             </p>
           </CardContent>
@@ -226,17 +236,17 @@ export function DashboardClient({
             />
           ) : (
             <div className="space-y-4">
-              <div className="flex items-center gap-4 text-xs text-neutral-600">
+              <div className="flex items-center gap-4 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-emerald-600" />
+                  <span className="h-2.5 w-2.5 rounded-xs bg-primary" />
                   Sales
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-neutral-400" />
+                  <span className="h-2.5 w-2.5 rounded-xs bg-chart-5" />
                   Expenses
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:grid-cols-10 items-end h-48 pt-4 border-b border-neutral-200 pb-2">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:grid-cols-10 items-end h-48 pt-4 border-b border-border pb-2">
                 {series.map((point) => {
                   const saleHeight =
                     maxSeriesValue > 0
@@ -254,15 +264,15 @@ export function DashboardClient({
                     >
                       <div className="flex h-36 w-full items-end justify-center gap-1">
                         <div
-                          className="w-3 rounded-t bg-emerald-600 transition-all"
+                          className="w-3 rounded-t bg-primary transition-all"
                           style={{ height: `${saleHeight}%` }}
                         />
                         <div
-                          className="w-3 rounded-t bg-neutral-400 transition-all"
+                          className="w-3 rounded-t bg-chart-5 transition-all"
                           style={{ height: `${expHeight}%` }}
                         />
                       </div>
-                      <span className="text-[11px] text-neutral-500">
+                      <span className="text-[11px] text-muted-foreground">
                         {point.date.slice(5)}
                       </span>
                     </div>
@@ -304,17 +314,17 @@ export function DashboardClient({
                 }
               />
             ) : (
-              <div className="divide-y divide-neutral-100">
+              <div className="divide-y divide-border">
                 {summary.recent_transactions.map((tx) => (
                   <div
                     key={tx.id}
                     className="flex items-center justify-between gap-3 py-3 text-sm"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-neutral-900">
+                      <p className="truncate font-medium text-foreground">
                         {tx.description}
                       </p>
-                      <div className="mt-0.5 flex items-center gap-2 text-xs text-neutral-500">
+                      <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
                         <span>{tx.transaction_date}</span>
                         <span>·</span>
                         <span>{tx.category}</span>
@@ -324,8 +334,8 @@ export function DashboardClient({
                       <p
                         className={`font-mono font-medium ${
                           tx.transaction_type === "sale"
-                            ? "text-emerald-700"
-                            : "text-neutral-900"
+                            ? "text-brand"
+                            : "text-foreground"
                         }`}
                       >
                         {tx.transaction_type === "sale" ? "+" : "-"}
@@ -365,19 +375,19 @@ export function DashboardClient({
                 {summary.expense_breakdown.map((item) => (
                   <div key={item.category} className="space-y-1.5">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium text-neutral-800">
+                      <span className="font-medium text-foreground">
                         {item.category}{" "}
-                        <span className="text-xs text-neutral-400">
+                        <span className="text-xs text-muted-foreground">
                           ({item.count})
                         </span>
                       </span>
-                      <span className="font-mono text-neutral-700">
+                      <span className="font-mono text-foreground/85">
                         {formatMoney(item.total, currency)} ({item.percentage}%)
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-100">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full bg-emerald-600"
+                        className="h-full rounded-full bg-primary"
                         style={{
                           width: `${Math.min(Number(item.percentage), 100)}%`,
                         }}

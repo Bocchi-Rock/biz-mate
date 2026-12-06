@@ -95,19 +95,19 @@ export default function RegisterPage() {
 
   if (pendingEmail) {
     return (
-      <div className="relative flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-12 dark:bg-neutral-950">
+      <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-12">
         <div className="absolute right-4 top-4">
           <ThemeToggle compact />
         </div>
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-2 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent text-brand">
               <Mail className="h-6 w-6" />
             </div>
             <CardTitle className="text-xl">Verify your email</CardTitle>
             <CardDescription>
               We sent a verification link to{" "}
-              <span className="font-medium text-neutral-900">{pendingEmail}</span>.
+              <span className="font-medium text-foreground">{pendingEmail}</span>.
               Open the link in your inbox to activate your account.
             </CardDescription>
           </CardHeader>
@@ -139,9 +139,9 @@ export default function RegisterPage() {
               )}
             </Button>
 
-            <p className="text-center text-sm text-neutral-600">
+            <p className="text-center text-sm text-muted-foreground">
               Already verified?{" "}
-              <Link href="/login" className="font-medium text-emerald-700 hover:underline">
+              <Link href="/login" className="font-medium text-brand hover:underline">
                 Sign in
               </Link>
             </p>
@@ -152,7 +152,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-12 dark:bg-neutral-950">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <div className="absolute right-4 top-4">
         <ThemeToggle compact />
       </div>
@@ -236,9 +236,9 @@ export default function RegisterPage() {
             </Button>
           </form>
 
-          <p className="text-center text-sm text-neutral-600">
+          <p className="text-center text-sm text-muted-foreground">
             Already have an account?{" "}
-            <Link href="/login" className="font-medium text-emerald-700 hover:underline">
+            <Link href="/login" className="font-medium text-brand hover:underline">
               Sign in
             </Link>
           </p>

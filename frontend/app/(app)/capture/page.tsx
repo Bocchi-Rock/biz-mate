@@ -7,10 +7,10 @@ export default async function CapturePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
           Universal AI Capture
         </h1>
-        <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+        <p className="mt-1 text-sm text-muted-foreground">
           Turn receipt photos or plain-text notes into structured {business.currency} proposals for{" "}
           {business.business_name}.
         </p>

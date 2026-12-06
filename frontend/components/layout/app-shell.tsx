@@ -82,9 +82,9 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 lg:flex">
+    <div className="min-h-screen bg-background text-foreground lg:flex">
       {/* Mobile Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900 lg:hidden">
+      <header className="material sticky top-0 z-30 flex items-center justify-between border-b border-border px-4 py-3 lg:hidden">
         <Link href="/dashboard" className="flex items-center">
           <BizMateLogo size="sm" />
         </Link>
@@ -104,26 +104,26 @@ export function AppShell({
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-neutral-200 bg-white transition-transform dark:border-neutral-800 dark:bg-neutral-900 lg:static lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-card transition-transform lg:static lg:translate-x-0",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="flex h-16 items-center border-b border-neutral-200 px-5 dark:border-neutral-800">
+        <div className="flex h-16 items-center border-b border-border px-5">
           <Link href="/dashboard">
             <BizMateLogo size="md" showSubtitle />
           </Link>
         </div>
 
-        <div className="space-y-2 border-b border-neutral-100 px-4 py-3 dark:border-neutral-800">
-          <div className="flex items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2 dark:bg-neutral-800/70">
+        <div className="space-y-2 border-b border-border px-4 py-3">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-background/70 px-3 py-2">
             <div className="flex min-w-0 flex-1 items-center gap-2">
-              <Building2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <Building2 className="h-4 w-4 shrink-0 text-brand" />
               {businesses.length > 1 ? (
                 <select
                   aria-label="Switch active business"
                   value={activeBusinessId ?? businesses[0]?.id ?? ""}
                   onChange={(e) => handleBusinessSwitch(e.target.value)}
-                  className="w-full min-w-0 cursor-pointer truncate bg-transparent text-xs font-medium text-neutral-800 focus:outline-none dark:text-neutral-100"
+                  className="w-full min-w-0 cursor-pointer truncate bg-transparent text-xs font-medium text-foreground focus:outline-none"
                 >
                   {businesses.map((biz) => (
                     <option key={biz.id} value={biz.id}>
@@ -132,7 +132,7 @@ export function AppShell({
                   ))}
                 </select>
               ) : (
-                <span className="truncate text-xs font-medium text-neutral-800 dark:text-neutral-100">
+                <span className="truncate text-xs font-medium text-foreground">
                   {businessName || "My Business"}
                 </span>
               )}
@@ -142,7 +142,7 @@ export function AppShell({
           <Link
             href="/onboarding?new=1"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-1.5 px-1 text-xs font-medium text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
+            className="flex items-center gap-1.5 px-1 text-xs font-medium text-brand hover:text-brand"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add another business</span>
@@ -159,18 +159,18 @@ export function AppShell({
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                  "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all",
                   active
-                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                    : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+                    ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 )}
               >
                 <Icon
                   className={cn(
                     "h-4 w-4 shrink-0",
                     active
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-neutral-500 dark:text-neutral-400"
+                      ? "text-primary-foreground"
+                      : "text-muted-foreground"
                   )}
                 />
                 <span>{item.label}</span>
@@ -179,11 +179,11 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="space-y-1 border-t border-neutral-200 p-3 dark:border-neutral-800">
+        <div className="space-y-1 border-t border-border p-3">
           <ThemeToggle />
           <Button
             variant="ghost"
-            className="w-full justify-start text-neutral-600 hover:text-red-600 dark:text-neutral-400 dark:hover:text-red-400"
+            className="w-full justify-start text-muted-foreground hover:text-destructive"
             onClick={() => void handleSignOut()}
             disabled={signingOut}
           >
@@ -196,7 +196,7 @@ export function AppShell({
       {/* Mobile backdrop */}
       {mobileOpen ? (
         <div
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-foreground/40 lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       ) : null}

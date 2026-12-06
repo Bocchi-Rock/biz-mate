@@ -81,13 +81,13 @@ function OnboardingForm() {
     <Card className="w-full max-w-lg">
       <CardHeader className="space-y-1">
         <div className="flex items-center justify-between">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-brand">
             <Building2 className="h-5 w-5" />
           </div>
           {isAdditionalBusiness ? (
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1 text-xs font-medium text-neutral-600 hover:text-neutral-900"
+              className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Back to dashboard
@@ -126,7 +126,7 @@ function OnboardingForm() {
               id="businessType"
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
-              className="flex h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
             >
               {BUSINESS_TYPES.map((type) => (
                 <option key={type} value={type}>
@@ -156,7 +156,7 @@ function OnboardingForm() {
               id="currency"
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
-              className="flex h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
             >
               {SUPPORTED_CURRENCIES.map((item) => (
                 <option key={item.code} value={item.code}>
@@ -186,11 +186,11 @@ function OnboardingForm() {
 
 export default function OnboardingPage() {
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-12 dark:bg-neutral-950">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <div className="absolute right-4 top-4">
         <ThemeToggle compact />
       </div>
-      <React.Suspense fallback={<div className="text-sm text-neutral-500">Loading...</div>}>
+      <React.Suspense fallback={<div className="text-sm text-muted-foreground">Loading...</div>}>
         <OnboardingForm />
       </React.Suspense>
     </div>

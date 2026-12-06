@@ -248,7 +248,7 @@ export function SettingsClient({
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-emerald-600" />
+              <Building2 className="h-5 w-5 text-brand" />
               <CardTitle>Active Business Details</CardTitle>
             </div>
             <CardDescription>
@@ -277,7 +277,7 @@ export function SettingsClient({
                   id="settingsBusinessType"
                   value={selectedType}
                   onChange={(e) => setSelectedType(e.target.value)}
-                  className="flex h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                  className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
                 >
                   {BUSINESS_TYPES.map((type) => (
                     <option key={type} value={type}>
@@ -308,7 +308,7 @@ export function SettingsClient({
                   id="settingsCurrency"
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  className="flex h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                  className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
                 >
                   {SUPPORTED_CURRENCIES.map((item) => (
                     <option key={item.code} value={item.code}>
@@ -319,7 +319,7 @@ export function SettingsClient({
                     <option value={currency}>{currency}</option>
                   ) : null}
                 </select>
-                <p className="text-xs text-neutral-500">
+                <p className="text-xs text-muted-foreground">
                   Changing currency updates display labels without converting existing recorded amounts.
                 </p>
               </div>
@@ -345,7 +345,7 @@ export function SettingsClient({
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <User className="h-5 w-5 text-emerald-600" />
+              <User className="h-5 w-5 text-brand" />
               <CardTitle>Owner Account</CardTitle>
             </div>
             <CardDescription>
@@ -419,9 +419,9 @@ export function SettingsClient({
           {showNewForm ? (
             <form
               onSubmit={(e) => void handleCreateBusiness(e)}
-              className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4"
+              className="space-y-4 rounded-xl border border-primary/30 bg-accent/40 p-4"
             >
-              <p className="text-sm font-semibold text-neutral-900">
+              <p className="text-sm font-semibold text-foreground">
                 Create a new business
               </p>
               {createError ? <Alert variant="destructive">{createError}</Alert> : null}
@@ -445,7 +445,7 @@ export function SettingsClient({
                     id="newBizType"
                     value={newBusinessType}
                     onChange={(e) => setNewBusinessType(e.target.value)}
-                    className="flex h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                    className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
                   >
                     {BUSINESS_TYPES.map((type) => (
                       <option key={type} value={type}>
@@ -462,7 +462,7 @@ export function SettingsClient({
                     id="newBizCurrency"
                     value={newCurrency}
                     onChange={(e) => setNewCurrency(e.target.value)}
-                    className="flex h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                    className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
                   >
                     {SUPPORTED_CURRENCIES.map((item) => (
                       <option key={item.code} value={item.code}>
@@ -500,7 +500,7 @@ export function SettingsClient({
             </form>
           ) : null}
 
-          <div className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white">
+          <div className="divide-y divide-border rounded-xl border border-border bg-card">
             {businesses.map((biz) => {
               const isActive = biz.id === activeBusiness.id;
               return (
@@ -510,17 +510,17 @@ export function SettingsClient({
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-medium text-neutral-900 truncate">
+                      <span className="font-medium text-foreground truncate">
                         {biz.business_name}
                       </span>
                       <Badge variant="neutral">{biz.currency}</Badge>
                       {isActive ? <Badge variant="default">Active</Badge> : null}
                     </div>
-                    <p className="text-xs text-neutral-500">{biz.business_type}</p>
+                    <p className="text-xs text-muted-foreground">{biz.business_type}</p>
                   </div>
 
                   {isActive ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-brand">
                       <Check className="h-4 w-4" />
                       Selected
                     </span>
@@ -542,11 +542,11 @@ export function SettingsClient({
       </Card>
 
       {/* Danger Zone — Delete Business */}
-      <Card className="border-red-200">
+      <Card className="border-destructive/30">
         <CardHeader>
-          <div className="flex items-center gap-2 text-red-700">
+          <div className="flex items-center gap-2 text-destructive">
             <AlertTriangle className="h-5 w-5" />
-            <CardTitle className="text-red-700">Danger Zone</CardTitle>
+            <CardTitle className="text-destructive">Danger Zone</CardTitle>
           </div>
           <CardDescription>
             Permanently delete the active business and all of its transactions and receipts.
@@ -556,14 +556,14 @@ export function SettingsClient({
           {deleteError ? <Alert variant="destructive">{deleteError}</Alert> : null}
 
           {!canDeleteBusiness ? (
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-muted-foreground">
               You must keep at least one business on your account. Add another business before
               deleting <span className="font-medium">{activeBusiness.business_name}</span>.
             </p>
           ) : !showDeleteConfirm ? (
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <p className="text-sm text-neutral-600">
-                Delete <span className="font-semibold text-neutral-900">{activeBusiness.business_name}</span>{" "}
+              <p className="text-sm text-muted-foreground">
+                Delete <span className="font-semibold text-foreground">{activeBusiness.business_name}</span>{" "}
                 permanently. This action cannot be undone.
               </p>
               <Button
@@ -580,8 +580,8 @@ export function SettingsClient({
               </Button>
             </div>
           ) : (
-            <div className="space-y-3 rounded-xl border border-red-200 bg-red-50/50 p-4">
-              <p className="text-sm text-red-900">
+            <div className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/50 p-4">
+              <p className="text-sm text-destructive">
                 To confirm deletion of{" "}
                 <span className="font-semibold">{activeBusiness.business_name}</span> and all its
                 financial records, type its exact name below:

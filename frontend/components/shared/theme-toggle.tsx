@@ -67,12 +67,12 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
     >
       {theme === "dark" ? (
         <>
-          <Sun className="h-4 w-4 text-amber-400" />
+          <Sun className="h-4 w-4 text-foreground" />
           {compact ? null : <span>Light theme</span>}
         </>
       ) : (
         <>
-          <Moon className="h-4 w-4 text-neutral-600" />
+          <Moon className="h-4 w-4 text-muted-foreground" />
           {compact ? null : <span>Dark theme</span>}
         </>
       )}

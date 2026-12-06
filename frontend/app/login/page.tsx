@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, KeyRound, Loader2, Mail, X } from "lucide-react";
+import { ArrowRight, KeyRound, Loader2, Mail } from "lucide-react";
 import { requestPasswordReset, resendVerificationEmail } from "@/lib/api";
 import { BizMateLogo } from "@/components/shared/bizmate-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
@@ -11,6 +11,14 @@ import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
@@ -194,7 +202,7 @@ function LoginForm() {
                     setResetNotice(null);
                     setForgotOpen(true);
                   }}
-                  className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400 cursor-pointer"
+                  className="text-xs font-medium text-brand hover:underline cursor-pointer"
                 >
                   Forgot password?
                 </button>
@@ -225,11 +233,11 @@ function LoginForm() {
             </Button>
           </form>
 
-          <p className="text-center text-sm text-neutral-600 dark:text-neutral-400">
+          <p className="text-center text-sm text-muted-foreground">
             New to BizMate AI?{" "}
             <Link
               href="/register"
-              className="font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+              className="font-medium text-brand hover:underline"
             >
               Create an account
             </Link>
@@ -237,86 +245,69 @@ function LoginForm() {
         </CardContent>
       </Card>
 
-      {/* Forgot Password Modal */}
-      {forgotOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="forgot-password-title"
-        >
-          <Card className="w-full max-w-md shadow-xl">
-            <CardHeader className="flex flex-row items-start justify-between space-y-0">
-              <div className="space-y-1">
-                <CardTitle id="forgot-password-title" className="flex items-center gap-2 text-lg">
-                  <KeyRound className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  Reset your password
-                </CardTitle>
-                <CardDescription>
-                  We&apos;ll send a password reset link to your email via Resend.
-                </CardDescription>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Close modal"
-                onClick={() => setForgotOpen(false)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {resetError ? <Alert variant="destructive">{resetError}</Alert> : null}
-              {resetNotice ? <Alert variant="success">{resetNotice}</Alert> : null}
+      {/* Forgot Password Dialog */}
+      <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-brand" />
+              Reset your password
+            </DialogTitle>
+            <DialogDescription>
+              We&apos;ll send a password reset link to your email via Resend.
+            </DialogDescription>
+          </DialogHeader>
 
-              <form onSubmit={(e) => void handleForgotSubmit(e)} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="resetEmail">Account email</Label>
-                  <Input
-                    id="resetEmail"
-                    type="email"
-                    required
-                    placeholder="owner@lankamart.lk"
-                    value={resetEmail}
-                    onChange={(e) => setResetEmail(e.target.value)}
-                  />
-                </div>
-                <div className="flex items-center justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setForgotOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={sendingReset}>
-                    {sendingReset ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Sending...
-                      </>
-                    ) : (
-                      "Send reset link"
-                    )}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      ) : null}
+          <div className="space-y-4">
+            {resetError ? <Alert variant="destructive">{resetError}</Alert> : null}
+            {resetNotice ? <Alert variant="success">{resetNotice}</Alert> : null}
+
+            <form onSubmit={(e) => void handleForgotSubmit(e)} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="resetEmail">Account email</Label>
+                <Input
+                  id="resetEmail"
+                  type="email"
+                  required
+                  placeholder="owner@lankamart.lk"
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                />
+              </div>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setForgotOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={sendingReset}>
+                  {sendingReset ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    "Send reset link"
+                  )}
+                </Button>
+              </DialogFooter>
+            </form>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
 
 export default function LoginPage() {
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-12 dark:bg-neutral-950">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <div className="absolute right-4 top-4">
         <ThemeToggle compact />
       </div>
-      <React.Suspense fallback={<div className="text-sm text-neutral-500">Loading...</div>}>
+      <React.Suspense fallback={<div className="text-sm text-muted-foreground">Loading...</div>}>
         <LoginForm />
       </React.Suspense>
     </div>

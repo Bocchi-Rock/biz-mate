@@ -70,7 +70,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-12 dark:bg-neutral-950">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <div className="absolute right-4 top-4">
         <ThemeToggle compact />
       </div>
@@ -81,7 +81,7 @@ export default function ResetPasswordPage() {
             <BizMateLogo size="sm" />
           </div>
           <CardTitle className="flex items-center gap-2 text-xl">
-            <KeyRound className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+            <KeyRound className="h-5 w-5 text-brand" />
             Choose a new password
           </CardTitle>
           <CardDescription>
@@ -142,10 +142,10 @@ export default function ResetPasswordPage() {
             </form>
           )}
 
-          <p className="text-center text-sm text-neutral-600 dark:text-neutral-400">
+          <p className="text-center text-sm text-muted-foreground">
             <Link
               href="/login"
-              className="font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+              className="font-medium text-brand hover:underline"
             >
               Back to sign in
             </Link>

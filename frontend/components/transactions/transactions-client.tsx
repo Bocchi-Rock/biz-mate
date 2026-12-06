@@ -294,7 +294,7 @@ export function TransactionsClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 text-xs text-neutral-500">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Filter className="h-3.5 w-3.5" />
             <span>Filter:</span>
           </div>
@@ -304,7 +304,7 @@ export function TransactionsClient({
             onChange={(e) =>
               setTypeFilter(e.target.value as TransactionType | "")
             }
-            className="h-9 rounded-lg border border-neutral-300 bg-white px-2.5 text-xs text-neutral-800"
+            className="h-9 rounded-lg border border-input bg-card px-2.5 text-xs text-foreground"
           >
             <option value="">All types</option>
             <option value="sale">Sales</option>
@@ -374,7 +374,7 @@ export function TransactionsClient({
                             : EXPENSE_CATEGORIES[0],
                       });
                     }}
-                    className="flex h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+                    className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
                   >
                     <option value="sale">Sale</option>
                     <option value="expense">Expense</option>
@@ -405,7 +405,7 @@ export function TransactionsClient({
                     onChange={(e) =>
                       setForm({ ...form, category: e.target.value })
                     }
-                    className="flex h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+                    className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
                   >
                     {categoryOptions.map((cat) => (
                       <option key={cat} value={cat}>
@@ -499,7 +499,7 @@ export function TransactionsClient({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-neutral-200 text-xs uppercase text-neutral-500">
+                  <tr className="border-b border-border text-xs uppercase text-muted-foreground">
                     <th className="py-3 pr-4 font-medium">Date</th>
                     <th className="py-3 pr-4 font-medium">Type</th>
                     <th className="py-3 pr-4 font-medium">Category</th>
@@ -508,10 +508,10 @@ export function TransactionsClient({
                     <th className="py-3 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-100">
+                <tbody className="divide-y divide-border">
                   {transactions.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-neutral-50/70">
-                      <td className="py-3 pr-4 whitespace-nowrap text-neutral-600">
+                    <tr key={tx.id} className="hover:bg-muted/70">
+                      <td className="py-3 pr-4 whitespace-nowrap text-muted-foreground">
                         {tx.transaction_date}
                       </td>
                       <td className="py-3 pr-4">
@@ -523,17 +523,17 @@ export function TransactionsClient({
                           {tx.transaction_type === "sale" ? "Sale" : "Expense"}
                         </Badge>
                       </td>
-                      <td className="py-3 pr-4 text-neutral-700">
+                      <td className="py-3 pr-4 text-foreground/85">
                         {tx.category}
                       </td>
-                      <td className="py-3 pr-4 text-neutral-900">
+                      <td className="py-3 pr-4 text-foreground">
                         {tx.description}
                       </td>
                       <td
                         className={`py-3 pr-4 text-right font-mono font-medium whitespace-nowrap ${
                           tx.transaction_type === "sale"
-                            ? "text-emerald-700"
-                            : "text-neutral-900"
+                            ? "text-brand"
+                            : "text-foreground"
                         }`}
                       >
                         {tx.transaction_type === "sale" ? "+" : "-"}
@@ -551,7 +551,7 @@ export function TransactionsClient({
                                 void handleViewReceipt(receiptDocByTx[tx.id])
                               }
                             >
-                              <FileText className="h-4 w-4 text-emerald-700" />
+                              <FileText className="h-4 w-4 text-brand" />
                             </Button>
                           ) : null}
                           <Button
@@ -572,7 +572,7 @@ export function TransactionsClient({
                             {deletingId === tx.id ? (
                               <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
-                              <Trash2 className="h-4 w-4 text-red-600" />
+                              <Trash2 className="h-4 w-4 text-destructive" />
                             )}
                           </Button>
                         </div>

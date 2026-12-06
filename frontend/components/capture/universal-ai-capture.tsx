@@ -423,7 +423,7 @@ export function UniversalAiCapture({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-2 rounded-lg bg-neutral-100 p-1">
+            <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -432,8 +432,8 @@ export function UniversalAiCapture({
                 }}
                 className={`flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
                   mode === "receipt"
-                    ? "bg-white text-emerald-700 shadow-xs"
-                    : "text-neutral-600 hover:text-neutral-900"
+                    ? "bg-card text-brand shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <Camera className="h-4 w-4" />
@@ -447,8 +447,8 @@ export function UniversalAiCapture({
                 }}
                 className={`flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
                   mode === "text"
-                    ? "bg-white text-emerald-700 shadow-xs"
-                    : "text-neutral-600 hover:text-neutral-900"
+                    ? "bg-card text-brand shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <FileText className="h-4 w-4" />
@@ -465,15 +465,15 @@ export function UniversalAiCapture({
                   className="hidden"
                   onChange={handleFileChange}
                 />
-                <div className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-50 p-6 text-center">
-                  <Upload className="h-6 w-6 text-emerald-600" />
+                <div className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-input bg-muted/50 p-6 text-center">
+                  <Upload className="h-6 w-6 text-brand" />
                   <div className="space-y-1">
-                    <p className="text-sm font-medium text-neutral-800">
+                    <p className="text-sm font-medium text-foreground">
                       {selectedFile
                         ? selectedFile.name
                         : "Upload supplier or shop receipt"}
                     </p>
-                    <p className="text-xs text-neutral-500">
+                    <p className="text-xs text-muted-foreground">
                       PNG, JPG, WebP, or PDF up to 5 MB (stored privately)
                     </p>
                   </div>
@@ -488,7 +488,7 @@ export function UniversalAiCapture({
                 </div>
 
                 {previewUrl ? (
-                  <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white p-2">
+                  <div className="overflow-hidden rounded-lg border border-border bg-card p-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={previewUrl}
@@ -507,7 +507,7 @@ export function UniversalAiCapture({
                   value={textInput}
                   onChange={(e) => setTextInput(e.target.value)}
                   placeholder="e.g., I sold groceries worth 12,500 rupees today."
-                  className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                  className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 <div className="flex flex-wrap gap-1.5">
                   {SAMPLE_TEXT_PROMPTS.map((sample) => (
@@ -515,7 +515,7 @@ export function UniversalAiCapture({
                       key={sample}
                       type="button"
                       onClick={() => setTextInput(sample)}
-                      className="rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-xs text-neutral-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 cursor-pointer"
+                      className="rounded-full border border-border bg-muted/50 px-2.5 py-1 text-xs text-muted-foreground hover:border-primary/40 hover:bg-accent hover:text-brand cursor-pointer"
                     >
                       {sample}
                     </button>
@@ -556,17 +556,17 @@ export function UniversalAiCapture({
           <CardContent>
             {processing ? (
               <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
-                <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
-                <p className="text-sm text-neutral-600">
+                <Loader2 className="h-6 w-6 animate-spin text-brand" />
+                <p className="text-sm text-muted-foreground">
                   Gemini is analyzing your {mode === "receipt" ? "receipt" : "message"}...
                 </p>
               </div>
             ) : !proposal ? (
-              <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-8 text-center">
-                <p className="text-sm font-medium text-neutral-700">
+              <div className="rounded-xl border border-dashed border-input bg-muted/50 p-8 text-center">
+                <p className="text-sm font-medium text-foreground/85">
                   No active proposal yet
                 </p>
-                <p className="mt-1 text-xs text-neutral-500">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Upload a receipt or enter text on the left to extract an editable proposal.
                 </p>
               </div>
@@ -584,7 +584,7 @@ export function UniversalAiCapture({
 
                 {proposal.duplicate_warning ? (
                   <Alert variant="warning" className="flex items-start gap-2.5">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-foreground" />
                     <span>{proposal.duplicate_warning}</span>
                   </Alert>
                 ) : null}
@@ -600,7 +600,7 @@ export function UniversalAiCapture({
                 {(proposal.merchant_name ||
                   proposal.tax_amount ||
                   proposal.document_id) ? (
-                  <div className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-600 space-y-1">
+                  <div className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground space-y-1">
                     {proposal.merchant_name ? (
                       <p>
                         <strong>Merchant:</strong> {proposal.merchant_name}
@@ -613,7 +613,7 @@ export function UniversalAiCapture({
                       </p>
                     ) : null}
                     {proposal.document_id ? (
-                      <p className="text-emerald-700">
+                      <p className="text-brand">
                         Receipt uploaded privately and ready to link upon confirmation.
                       </p>
                     ) : null}
@@ -621,11 +621,11 @@ export function UniversalAiCapture({
                 ) : null}
 
                 {proposal.items.length > 0 ? (
-                  <div className="rounded-lg border border-neutral-200 p-3 text-xs">
-                    <p className="mb-1.5 font-medium text-neutral-700">
+                  <div className="rounded-lg border border-border p-3 text-xs">
+                    <p className="mb-1.5 font-medium text-foreground/85">
                       Detected Receipt Items
                     </p>
-                    <ul className="space-y-1 text-neutral-600">
+                    <ul className="space-y-1 text-muted-foreground">
                       {proposal.items.slice(0, 6).map((item, idx) => (
                         <li key={`${item.name}-${idx}`} className="flex justify-between gap-2">
                           <span>
@@ -661,10 +661,10 @@ export function UniversalAiCapture({
                                 : "",
                         });
                       }}
-                      className={`flex h-10 w-full rounded-lg border px-3 py-2 text-sm ${
+                      className={`flex h-11 w-full rounded-xl border px-4 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 ${
                         isMissing("transaction_type") || !proposal.transaction_type
-                          ? "border-amber-400 bg-amber-50/40"
-                          : "border-neutral-300 bg-white"
+                          ? "border-chart-3 bg-chart-3/40"
+                          : "border-input bg-card"
                       }`}
                     >
                       <option value="">Select type...</option>
@@ -690,7 +690,7 @@ export function UniversalAiCapture({
                       }
                       className={
                         isMissing("amount") || !proposal.amount
-                          ? "border-amber-400 bg-amber-50/40"
+                          ? "border-chart-3 bg-chart-3/40"
                           : ""
                       }
                     />
@@ -708,10 +708,10 @@ export function UniversalAiCapture({
                       onChange={(e) =>
                         setProposal({ ...proposal, category: e.target.value })
                       }
-                      className={`flex h-10 w-full rounded-lg border px-3 py-2 text-sm ${
+                      className={`flex h-11 w-full rounded-xl border px-4 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 ${
                         isMissing("category") || !proposal.category
-                          ? "border-amber-400 bg-amber-50/40"
-                          : "border-neutral-300 bg-white"
+                          ? "border-chart-3 bg-chart-3/40"
+                          : "border-input bg-card"
                       }`}
                     >
                       <option value="">Select category...</option>
@@ -738,7 +738,7 @@ export function UniversalAiCapture({
                       }
                       className={
                         isMissing("transaction_date") || !proposal.transaction_date
-                          ? "border-amber-400 bg-amber-50/40"
+                          ? "border-chart-3 bg-chart-3/40"
                           : ""
                       }
                     />
@@ -758,7 +758,7 @@ export function UniversalAiCapture({
                     }
                     className={
                       isMissing("description") || !proposal.description
-                        ? "border-amber-400 bg-amber-50/40"
+                        ? "border-chart-3 bg-chart-3/40"
                         : ""
                     }
                   />

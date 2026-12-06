@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/epilogue";
+import "@fontsource-variable/fraunces/opsz.css";
 import "./globals.css";
+import { MotionProvider } from "@/components/providers/motion-provider";
 
 export const metadata: Metadata = {
   title: "BizMate AI — Smart Business Record-Keeping",
@@ -19,8 +22,8 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-full bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 flex flex-col font-sans transition-colors">
-        {children}
+      <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );

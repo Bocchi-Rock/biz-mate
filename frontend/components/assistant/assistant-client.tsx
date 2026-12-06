@@ -123,7 +123,7 @@ export function AssistantClient({
   return (
     <div className="space-y-6">
       <Alert variant="default" className="flex items-center gap-2.5">
-        <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+        <ShieldCheck className="h-4 w-4 shrink-0 text-brand" />
         <span>
           BizMate AI Assistant uses only 5 approved backend calculation tools and never runs
           arbitrary SQL or modifies your financial records.
@@ -147,14 +147,14 @@ export function AssistantClient({
                 type="button"
                 disabled={loading}
                 onClick={() => void sendMessage(q)}
-                className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 disabled:opacity-50 cursor-pointer"
+                className="rounded-full border border-border bg-muted/50 px-3 py-1.5 text-xs font-medium text-foreground/85 hover:border-primary/40 hover:bg-accent hover:text-brand disabled:opacity-50 cursor-pointer"
               >
                 {q}
               </button>
             ))}
           </div>
 
-          <div className="space-y-4 rounded-xl border border-neutral-200 bg-neutral-50 p-4 max-h-[28rem] overflow-y-auto">
+          <div className="space-y-4 rounded-xl border border-border bg-muted/50 p-4 max-h-[28rem] overflow-y-auto">
             {messages.map((msg) => (
               <div
                 key={msg.id}
@@ -163,7 +163,7 @@ export function AssistantClient({
                 }`}
               >
                 {msg.role === "assistant" ? (
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-brand">
                     <Bot className="h-4 w-4" />
                   </span>
                 ) : null}
@@ -172,8 +172,8 @@ export function AssistantClient({
                   <div
                     className={`rounded-xl px-3.5 py-2.5 text-sm whitespace-pre-line ${
                       msg.role === "user"
-                        ? "bg-emerald-600 text-white"
-                        : "border border-neutral-200 bg-white text-neutral-800"
+                        ? "bg-primary text-primary-foreground"
+                        : "border border-border bg-card text-foreground"
                     }`}
                   >
                     {msg.content}
@@ -183,7 +183,7 @@ export function AssistantClient({
                   msg.toolsUsed &&
                   msg.toolsUsed.length > 0 ? (
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] text-neutral-500">
+                      <span className="text-[11px] text-muted-foreground">
                         Verified tools:
                       </span>
                       {msg.toolsUsed.map((tool, i) => (
@@ -199,8 +199,8 @@ export function AssistantClient({
                   ) : null}
 
                   {msg.insights && msg.insights.length > 0 ? (
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5 text-xs text-emerald-950 space-y-1">
-                      <p className="flex items-center gap-1.5 font-semibold text-emerald-800">
+                    <div className="rounded-lg border border-primary/30 bg-accent/60 p-2.5 text-xs text-brand space-y-1">
+                      <p className="flex items-center gap-1.5 font-semibold text-brand">
                         <Lightbulb className="h-3.5 w-3.5" />
                         Verified Insights
                       </p>
@@ -214,7 +214,7 @@ export function AssistantClient({
                 </div>
 
                 {msg.role === "user" ? (
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-neutral-700">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-border text-foreground/85">
                     <User className="h-4 w-4" />
                   </span>
                 ) : null}
@@ -222,8 +222,8 @@ export function AssistantClient({
             ))}
 
             {loading ? (
-              <div className="flex items-center gap-2 text-xs text-neutral-500">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-brand" />
                 <span>Calculating verified results with Business Brain...</span>
               </div>
             ) : null}
