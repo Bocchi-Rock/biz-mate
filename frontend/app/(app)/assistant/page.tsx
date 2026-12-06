@@ -16,7 +16,7 @@ export default async function AssistantPage() {
             Ask questions about {business.business_name}&apos;s sales, expenses, and operating result.
           </p>
         </div>
-        <Badge variant="default">Verified Tools Only</Badge>
+        <Badge variant="default">Verified Records</Badge>
       </div>
 
       <AssistantClient

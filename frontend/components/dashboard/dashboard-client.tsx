@@ -10,6 +10,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { formatMoney, getDashboardSummary } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
 import type { DashboardSummary } from "@/types/database";
 import {
@@ -34,6 +35,10 @@ export function DashboardClient({
   businessId: string;
   currency: string;
 }) {
+  const { copy } = useT();
+  const [todayIso] = React.useState(() =>
+    new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10)
+  );
   const [summary, setSummary] = React.useState<DashboardSummary | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -103,7 +108,7 @@ export function DashboardClient({
   }, [businessId]);
 
   if (loading) {
-    return <LoadingState message="Calculating financial summary from database..." />;
+    return <LoadingState message="Loading your financial overview..." />;
   }
 
   if (error || !summary) {
@@ -124,14 +129,49 @@ export function DashboardClient({
   }, 0);
 
   const isNegativeOperatingResult = summary.operating_result.startsWith("-");
+  const monthIso = todayIso.slice(0, 7);
+  const todayPoint = summary.daily_series.find((p) => p.date === todayIso);
+  const monthPoint = summary.monthly_series.find((p) => p.month === monthIso);
 
   return (
     <div className="space-y-6">
+      {/* Today & This Month Quick Pulse */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-3.5 shadow-2xs">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {copy.dashboard.todayPulse} ({todayIso})
+            </p>
+            <p className="mt-1 text-sm font-medium text-foreground">
+              +{formatMoney(todayPoint?.sales ?? "0.00", currency)} / -
+              {formatMoney(todayPoint?.expenses ?? "0.00", currency)}
+            </p>
+          </div>
+          <Badge variant="default">
+            {formatMoney(todayPoint?.operating_result ?? "0.00", currency)}
+          </Badge>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-3.5 shadow-2xs">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {copy.dashboard.monthPulse} ({monthIso})
+            </p>
+            <p className="mt-1 text-sm font-medium text-foreground">
+              +{formatMoney(monthPoint?.sales ?? "0.00", currency)} / -
+              {formatMoney(monthPoint?.expenses ?? "0.00", currency)}
+            </p>
+          </div>
+          <Badge variant="neutral">
+            {formatMoney(monthPoint?.operating_result ?? "0.00", currency)}
+          </Badge>
+        </div>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="transition-shadow hover:shadow-md">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Recorded Sales
+              {copy.dashboard.recordedSales}
             </CardTitle>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
               <TrendingUp className="h-4 w-4" />
@@ -209,7 +249,7 @@ export function DashboardClient({
               {summary.transaction_count}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Verified records in database
+              Confirmed business records
             </p>
           </CardContent>
         </Card>
@@ -218,9 +258,9 @@ export function DashboardClient({
       {/* Sales & Expenses Chart */}
       <Card>
         <CardHeader>
-          <CardTitle>Daily Sales vs. Expenses</CardTitle>
+          <CardTitle>{copy.dashboard.dailyChartTitle}</CardTitle>
           <CardDescription>
-            Calculated from confirmed records in Supabase (latest {series.length} active days).
+            Based on your confirmed records (latest {series.length} active days).
           </CardDescription>
         </CardHeader>
         <CardContent>

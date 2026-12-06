@@ -1,10 +1,10 @@
 """Authentication and owner profile endpoints (with Resend verification and DEBUG bypass)."""
 
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 from fastapi import APIRouter, Depends, status
 
 from app.core.config import Settings, get_settings
-from app.core.exceptions import NotFoundError, UpstreamServiceError
+from app.core.exceptions import AppError, NotFoundError, UpstreamServiceError
 from app.core.security import get_current_user
 from app.core.supabase import SupabaseClient, get_supabase_client
 from app.schemas.auth import (
@@ -21,6 +21,44 @@ from app.schemas.common import AuthenticatedUser
 from app.services.email import ResendEmailService, get_email_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _resolve_callback_base(settings: Settings, redirect_url: str | None) -> str:
+    """Validate optional native/web redirect_url against allowed schemes and origins."""
+    default_url = f"{settings.public_app_url}/auth/confirm"
+    if not redirect_url:
+        return default_url
+
+    parsed = urlparse(redirect_url)
+    if parsed.scheme in ("bizmate", "exp"):
+        return redirect_url.split("?", 1)[0]
+
+    origin = f"{parsed.scheme}://{parsed.netloc}".lower()
+    allowed_origins = {o.rstrip("/").lower() for o in settings.cors_origins}
+    allowed_origins.add(settings.public_app_url.lower())
+    if origin in allowed_origins or parsed.hostname in ("localhost", "127.0.0.1", "tauri.localhost"):
+        return redirect_url.split("?", 1)[0]
+
+    raise AppError(
+        "Untrusted redirect_url origin.",
+        status_code=status.HTTP_400_BAD_REQUEST,
+        code="invalid_redirect_url",
+    )
+
+
+def _build_auth_callback_url(
+    settings: Settings,
+    *,
+    redirect_url: str | None,
+    token_hash: str,
+    link_type: str,
+    next_path: str | None = None,
+) -> str:
+    base = _resolve_callback_base(settings, redirect_url)
+    url = f"{base}?token_hash={quote(token_hash, safe='')}&type={quote(link_type, safe='')}"
+    if next_path:
+        url = f"{url}&next={quote(next_path, safe='')}"
+    return url
 
 
 def _extract_user_id_and_hashed_token(generated: dict) -> tuple[str, str]:
@@ -97,9 +135,11 @@ async def register_user(
         on_conflict="id",
     )
 
-    verify_url = (
-        f"{settings.public_app_url}/auth/confirm"
-        f"?token_hash={quote(hashed_token, safe='')}&type=signup"
+    verify_url = _build_auth_callback_url(
+        settings,
+        redirect_url=payload.redirect_url,
+        token_hash=hashed_token,
+        link_type="signup",
     )
     logo_url = f"{settings.public_app_url}/logo.png"
     try:
@@ -169,9 +209,11 @@ async def resend_verification_email(
     if not hashed_token:
         raise UpstreamServiceError("Supabase did not return a verification token.")
 
-    verify_url = (
-        f"{settings.public_app_url}/auth/confirm"
-        f"?token_hash={quote(hashed_token, safe='')}&type=magiclink"
+    verify_url = _build_auth_callback_url(
+        settings,
+        redirect_url=payload.redirect_url,
+        token_hash=hashed_token,
+        link_type="magiclink",
     )
     await email_service.send_verification_email(
         to_email=payload.email,
@@ -221,9 +263,12 @@ async def forgot_password(
     if not hashed_token:
         raise UpstreamServiceError("Supabase did not return a recovery token.")
 
-    reset_url = (
-        f"{settings.public_app_url}/auth/confirm"
-        f"?token_hash={quote(hashed_token, safe='')}&type=recovery&next=%2Freset-password"
+    reset_url = _build_auth_callback_url(
+        settings,
+        redirect_url=payload.redirect_url,
+        token_hash=hashed_token,
+        link_type="recovery",
+        next_path="/reset-password",
     )
     await email_service.send_password_reset_email(
         to_email=payload.email,

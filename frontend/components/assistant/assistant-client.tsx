@@ -10,6 +10,7 @@ import {
   User,
 } from "lucide-react";
 import { askAssistant } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
 import type { AssistantChatTurn } from "@/types/database";
 import { Alert } from "@/components/ui/alert";
@@ -32,15 +33,6 @@ interface ChatMessage {
   insights?: string[];
 }
 
-const SUGGESTED_QUESTIONS = [
-  "How much did I sell today?",
-  "What are my total expenses this month?",
-  "What is my operating result?",
-  "What is my biggest expense category?",
-  "Show my recent transactions.",
-  "How much did I spend on stock purchases?",
-];
-
 export function AssistantClient({
   businessId,
   businessName,
@@ -50,11 +42,12 @@ export function AssistantClient({
   businessName: string;
   currency: string;
 }) {
-  const [messages, setMessages] = React.useState<ChatMessage[]>([
+  const { language, copy } = useT();
+  const [messages, setMessages] = React.useState<ChatMessage[]>(() => [
     {
       id: "welcome",
       role: "assistant",
-      content: `Hello! Ask me anything about ${businessName}'s confirmed ${currency} sales, expenses, categories, or operating result. All figures come strictly from your verified database calculations.`,
+      content: copy.assistant.welcome(businessName, currency),
     },
   ]);
   const [input, setInput] = React.useState("");
@@ -98,7 +91,8 @@ export function AssistantClient({
         businessId,
         session.access_token,
         trimmed,
-        priorTurns
+        priorTurns,
+        language
       );
 
       const reply: ChatMessage = {
@@ -141,7 +135,7 @@ export function AssistantClient({
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2">
-            {SUGGESTED_QUESTIONS.map((q) => (
+            {copy.assistant.suggestedQuestions.map((q) => (
               <button
                 key={q}
                 type="button"
@@ -202,7 +196,7 @@ export function AssistantClient({
                     <div className="rounded-lg border border-primary/30 bg-accent/60 p-2.5 text-xs text-brand space-y-1">
                       <p className="flex items-center gap-1.5 font-semibold text-brand">
                         <Lightbulb className="h-3.5 w-3.5" />
-                        Verified Insights
+                        {copy.assistant.verifiedInsights}
                       </p>
                       <ul className="list-disc pl-4 space-y-0.5">
                         {msg.insights.map((insight, idx) => (
@@ -240,11 +234,11 @@ export function AssistantClient({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               disabled={loading}
-              placeholder="Ask about your sales, expenses, or categories..."
+              placeholder={copy.assistant.placeholder}
             />
             <Button type="submit" disabled={loading || input.trim().length < 2}>
               <Send className="h-4 w-4" />
-              Send
+              {copy.assistant.send}
             </Button>
           </form>
         </CardContent>

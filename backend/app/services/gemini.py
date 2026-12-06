@@ -27,6 +27,11 @@ from app.schemas.transaction import EXPENSE_CATEGORIES, SALE_CATEGORIES
 
 logger = logging.getLogger("bizmate.ai")
 SRI_LANKA_TZ = timezone(timedelta(hours=5, minutes=30))
+LANGUAGE_LABELS = {
+    "en": "English",
+    "si": "Sinhala (සිංහල)",
+    "ta": "Tamil (தமிழ்)",
+}
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -75,26 +80,30 @@ def _text_prompt(
     business_type: str,
     default_currency: str,
     reference_date: date,
+    language: str = "en",
 ) -> str:
+    target_lang = LANGUAGE_LABELS.get(language, "English")
     return (
         f"You are a financial transaction interpreter for '{business_name}' "
         f"(type: {business_type}, default currency: {default_currency}).\n"
         f"Today's local Sri Lanka date is {reference_date.isoformat()}.\n"
-        "Convert the user's message into a structured transaction proposal.\n"
+        "The user may write in English, Sinhala, Tamil, Singlish, or Tanglish.\n"
+        "Convert the user's message into structured transaction proposal(s).\n"
         "Strict rules:\n"
         "1. NEVER invent missing amounts, dates, or transaction types. If the amount is missing, "
         "set amount to null, add 'amount' to missing_fields, set needs_clarification=true, and ask "
         "a clear clarification_question.\n"
-        "2. Resolve relative dates like 'today' or 'yesterday' using Today's local date above. "
+        "2. Resolve relative dates like 'today' (අද / இன்று) or 'yesterday' (ඊයේ / நேற்று) using Today's local date above. "
         "If no date or relative time is mentioned and the date is ambiguous, set transaction_date to null "
         "and include 'transaction_date' in missing_fields.\n"
         "3. transaction_type must be 'sale', 'expense', or null if unclear.\n"
-        f"4. Allowed sale categories: {', '.join(SALE_CATEGORIES)}.\n"
-        f"5. Allowed expense categories: {', '.join(EXPENSE_CATEGORIES)}.\n"
-        "6. Default currency to 'LKR' when rupees/Rs./LKR are mentioned or implied.\n"
+        f"4. Allowed sale categories (keep exact English enum): {', '.join(SALE_CATEGORIES)}.\n"
+        f"5. Allowed expense categories (keep exact English enum): {', '.join(EXPENSE_CATEGORIES)}.\n"
+        "6. Default currency to 'LKR' when rupees/Rs./රු./ரூ./LKR are mentioned or implied.\n"
         "7. If the user's message describes multiple separate sales or expenses "
         "(e.g. a sale AND an electricity expense), extract EACH transaction as its own "
         "entry in the transactions list.\n"
+        f"8. Write description and clarification_question in {target_lang}.\n"
         f"User input: {text}"
     )
 
@@ -220,6 +229,7 @@ class GeminiService:
         business_type: str,
         default_currency: str = "LKR",
         reference_date: date | None = None,
+        language: str = "en",
     ) -> list[GeminiTextExtraction]:
         """Interpret natural-language input into one or more structured transaction proposals."""
         ref_date = reference_date or _today_sl()
@@ -229,6 +239,7 @@ class GeminiService:
             business_type=business_type,
             default_currency=default_currency,
             reference_date=ref_date,
+            language=language,
         )
         batch = await self._generate_structured(
             operation="text_extraction",
@@ -252,6 +263,7 @@ class GeminiService:
         business_type: str,
         default_currency: str = "LKR",
         reference_date: date | None = None,
+        language: str = "en",
     ) -> GeminiTextExtraction:
         """Interpret natural-language transaction text into a single structured proposal."""
         results = await self.extract_text_transactions(
@@ -259,7 +271,8 @@ class GeminiService:
             business_name=business_name,
             business_type=business_type,
             default_currency=default_currency,
-            reference_date=reference_date,
+            reference_date=ref_date if False else reference_date,
+            language=language,
         )
         return results[0]
 
@@ -311,13 +324,16 @@ class GeminiService:
         tool_results_json: str,
         insights: list[str],
         insufficient_data: bool,
+        language: str = "en",
     ) -> AssistantSynthesizedReply:
         """Explain verified backend calculation results in clear natural language."""
+        target_lang = LANGUAGE_LABELS.get(language, "English")
         prompt = (
             f"You are BizMate AI Assistant for '{business_name}' (currency: {currency}).\n"
             "Answer the business owner's question using ONLY the verified backend results below.\n"
             "Strict rules:\n"
             "1. NEVER invent numbers, dates, categories, or transactions not present in Verified Results.\n"
+            f"2. Write your response clearly in {target_lang}.\n"
             "2. If Verified Results show zero transactions or insufficient_data=true, state clearly "
             "that there are not enough recorded transactions yet for that period.\n"
             "3. Operating result means recorded sales minus recorded operating expenses — never call it statutory profit.\n"

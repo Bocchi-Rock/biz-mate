@@ -26,6 +26,7 @@ class AssistantChatRequest(BaseModel):
 
     question: str = Field(..., min_length=2, max_length=1000)
     history: list[AssistantChatTurn] = Field(default_factory=list, max_length=10)
+    language: Literal["en", "si", "ta"] = "en"
 
     @field_validator("question")
     @classmethod

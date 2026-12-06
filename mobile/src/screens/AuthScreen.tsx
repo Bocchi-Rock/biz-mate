@@ -1,0 +1,245 @@
+import * as React from "react";
+import {
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import type { AppLanguage } from "@bizmate/shared";
+import { api } from "../lib/api";
+import { getSupabaseClient, isSupabaseConfigured } from "../lib/supabase";
+import type { MobilePalette } from "../lib/theme";
+
+export function AuthScreen({
+  palette,
+  language,
+  onChangeLanguage,
+  onAuthenticated,
+}: {
+  palette: MobilePalette;
+  language: AppLanguage;
+  onChangeLanguage: (lang: AppLanguage) => void;
+  onAuthenticated: () => void;
+}) {
+  const [mode, setMode] = React.useState<"login" | "register" | "forgot">("login");
+  const [fullName, setFullName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
+
+  async function handleSubmit() {
+    setError(null);
+    setNotice(null);
+    if (!isSupabaseConfigured) {
+      setError("Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in mobile/.env.");
+      return;
+    }
+    const normalized = email.trim().toLowerCase();
+    if (!normalized) {
+      setError("Please enter your email address.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const supabase = getSupabaseClient();
+      if (mode === "forgot") {
+        const res = await api.requestPasswordReset(normalized, "bizmate://auth/confirm");
+        setNotice(res.message);
+        return;
+      }
+      if (mode === "register") {
+        if (password.length < 6) {
+          setError("Password must be at least 6 characters.");
+          return;
+        }
+        const res = await api.registerAccount({
+          full_name: fullName.trim(),
+          email: normalized,
+          password,
+          redirect_url: "bizmate://auth/confirm",
+        });
+        if (res.verification_required) {
+          setNotice(res.message || "Verification email sent. Check your inbox.");
+          return;
+        }
+      }
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: normalized,
+        password,
+      });
+      if (signInError) {
+        setError(signInError.message);
+        return;
+      }
+      onAuthenticated();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Authentication failed.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      style={[styles.container, { backgroundColor: palette.background }]}
+    >
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <View style={styles.brandRow}>
+            <Image source={require("../../assets/logo.png")} style={styles.logo} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.title, { color: palette.text }]}>BizMate AI</Text>
+              <Text style={[styles.sub, { color: palette.muted }]}>
+                Smart business record-keeping
+              </Text>
+            </View>
+          </View>
+
+          <View style={[styles.langRow, { backgroundColor: palette.secondary }]}>
+            {(["en", "si", "ta"] as const).map((code) => (
+              <Pressable
+                key={code}
+                onPress={() => onChangeLanguage(code)}
+                style={[
+                  styles.langBtn,
+                  language === code && { backgroundColor: palette.card },
+                ]}
+              >
+                <Text style={{ color: palette.text, fontWeight: "600", fontSize: 12 }}>
+                  {code === "en" ? "EN" : code === "si" ? "සිං" : "தமி"}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          {mode !== "forgot" ? (
+            <View style={[styles.tabs, { backgroundColor: palette.secondary }]}>
+              <Pressable
+                onPress={() => {
+                  setMode("login");
+                  setError(null);
+                }}
+                style={[styles.tab, mode === "login" && { backgroundColor: palette.card }]}
+              >
+                <Text style={{ color: palette.text, fontWeight: "600", fontSize: 13 }}>Sign in</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setMode("register");
+                  setError(null);
+                }}
+                style={[styles.tab, mode === "register" && { backgroundColor: palette.card }]}
+              >
+                <Text style={{ color: palette.text, fontWeight: "600", fontSize: 13 }}>
+                  Create account
+                </Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable onPress={() => setMode("login")} style={{ marginBottom: 12 }}>
+              <Text style={{ color: palette.primary, fontWeight: "600", fontSize: 13 }}>
+                ← Back to sign in
+              </Text>
+            </Pressable>
+          )}
+
+          {error ? (
+            <View style={[styles.alert, { borderColor: palette.danger }]}>
+              <Text style={{ color: palette.danger, fontSize: 13 }}>{error}</Text>
+            </View>
+          ) : null}
+
+          {notice ? (
+            <View style={[styles.alert, { borderColor: palette.primary, backgroundColor: palette.accent }]}>
+              <Text style={{ color: palette.accentText, fontSize: 13 }}>{notice}</Text>
+            </View>
+          ) : null}
+
+          {mode === "register" ? (
+            <TextInput
+              placeholder="Full name"
+              placeholderTextColor={palette.muted}
+              value={fullName}
+              onChangeText={setFullName}
+              style={[styles.input, { borderColor: palette.border, color: palette.text }]}
+            />
+          ) : null}
+
+          <TextInput
+            placeholder="Email address"
+            placeholderTextColor={palette.muted}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
+            style={[styles.input, { borderColor: palette.border, color: palette.text }]}
+          />
+
+          {mode !== "forgot" ? (
+            <>
+              <TextInput
+                placeholder="Password"
+                placeholderTextColor={palette.muted}
+                secureTextEntry
+                value={password}
+                onChangeText={setPassword}
+                style={[styles.input, { borderColor: palette.border, color: palette.text }]}
+              />
+              {mode === "login" ? (
+                <Pressable onPress={() => setMode("forgot")} style={{ alignSelf: "flex-end", marginBottom: 12 }}>
+                  <Text style={{ color: palette.primary, fontSize: 12, fontWeight: "600" }}>
+                    Forgot password?
+                  </Text>
+                </Pressable>
+              ) : null}
+            </>
+          ) : null}
+
+          <Pressable
+            disabled={loading}
+            onPress={() => void handleSubmit()}
+            style={[styles.button, { backgroundColor: palette.primary, opacity: loading ? 0.6 : 1 }]}
+          >
+            {loading ? (
+              <ActivityIndicator color={palette.primaryText} />
+            ) : (
+              <Text style={{ color: palette.primaryText, fontWeight: "700", fontSize: 15 }}>
+                {mode === "login"
+                  ? "Sign in"
+                  : mode === "register"
+                    ? "Create account"
+                    : "Send reset link"}
+              </Text>
+            )}
+          </Pressable>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  scroll: { flexGrow: 1, justifyContent: "center", padding: 20 },
+  card: { borderRadius: 20, borderWidth: 1, padding: 22 },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16 },
+  logo: { width: 44, height: 44, borderRadius: 12 },
+  title: { fontSize: 20, fontWeight: "700" },
+  sub: { fontSize: 12, marginTop: 2 },
+  langRow: { flexDirection: "row", borderRadius: 12, padding: 4, marginBottom: 12, gap: 4 },
+  langBtn: { flex: 1, alignItems: "center", paddingVertical: 6, borderRadius: 8 },
+  tabs: { flexDirection: "row", borderRadius: 12, padding: 4, marginBottom: 16, gap: 4 },
+  tab: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 8 },
+  alert: { borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 12 },
+  input: { height: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, marginBottom: 12, fontSize: 14 },
+  button: { height: 48, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+});

@@ -7,6 +7,7 @@ import { ArrowLeft, Building2, Loader2 } from "lucide-react";
 import { createBusiness } from "@/lib/api";
 import { setActiveBusinessCookie } from "@/lib/active-business";
 import { BUSINESS_TYPES, SUPPORTED_CURRENCIES } from "@/lib/constants";
+import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
@@ -187,7 +188,8 @@ function OnboardingForm() {
 export default function OnboardingPage() {
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-12">
-      <div className="absolute right-4 top-4">
+      <div className="absolute right-4 top-4 flex items-center gap-2">
+        <LanguageSwitcher compact />
         <ThemeToggle compact />
       </div>
       <React.Suspense fallback={<div className="text-sm text-muted-foreground">Loading...</div>}>

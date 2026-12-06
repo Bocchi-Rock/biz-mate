@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, KeyRound, Loader2, Mail } from "lucide-react";
 import { requestPasswordReset, resendVerificationEmail } from "@/lib/api";
 import { BizMateLogo } from "@/components/shared/bizmate-logo";
+import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
@@ -254,7 +255,7 @@ function LoginForm() {
               Reset your password
             </DialogTitle>
             <DialogDescription>
-              We&apos;ll send a password reset link to your email via Resend.
+              We&apos;ll send a password reset link to your email address.
             </DialogDescription>
           </DialogHeader>
 
@@ -304,7 +305,8 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-12">
-      <div className="absolute right-4 top-4">
+      <div className="absolute right-4 top-4 flex items-center gap-2">
+        <LanguageSwitcher compact />
         <ThemeToggle compact />
       </div>
       <React.Suspense fallback={<div className="text-sm text-muted-foreground">Loading...</div>}>

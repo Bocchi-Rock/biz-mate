@@ -1,0 +1,395 @@
+import * as React from "react";
+import { Camera, Check, FileText, Loader2, Sparkles, Upload, X } from "lucide-react";
+import {
+  EXPENSE_CATEGORIES,
+  SALE_CATEGORIES,
+  type AiTransactionProposal,
+  type AppLanguage,
+  type TransactionType,
+} from "@bizmate/shared";
+import { api, formatMoney } from "@/lib/api";
+
+interface EditableProposal {
+  document_id: string | null;
+  transaction_type: TransactionType | "";
+  amount: string;
+  description: string;
+  category: string;
+  transaction_date: string;
+  clarification_question: string | null;
+  duplicate_warning: string | null;
+}
+
+function toEditable(raw: AiTransactionProposal): EditableProposal {
+  return {
+    document_id: raw.document_id,
+    transaction_type: raw.transaction_type ?? "",
+    amount: raw.amount ?? "",
+    description: raw.description ?? "",
+    category: raw.category ?? "",
+    transaction_date: raw.transaction_date ?? "",
+    clarification_question: raw.clarification_question,
+    duplicate_warning: raw.duplicate_warning,
+  };
+}
+
+export function CaptureTab({
+  businessId,
+  currency,
+  token,
+  language,
+  confirmLabel,
+  confirmAllLabel,
+}: {
+  businessId: string;
+  currency: string;
+  token: string;
+  language: AppLanguage;
+  confirmLabel: string;
+  confirmAllLabel: string;
+}) {
+  const [mode, setMode] = React.useState<"receipt" | "text">("receipt");
+  const [file, setFile] = React.useState<File | null>(null);
+  const [textInput, setTextInput] = React.useState("");
+  const [processing, setProcessing] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
+  const [queue, setQueue] = React.useState<EditableProposal[]>([]);
+  const [notice, setNotice] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const fileRef = React.useRef<HTMLInputElement | null>(null);
+
+  const proposal = queue[0] ?? null;
+
+  function updateCurrent(next: EditableProposal) {
+    setQueue((prev) => [next, ...prev.slice(1)]);
+  }
+
+  async function handleExtract() {
+    setError(null);
+    setNotice(null);
+    if (mode === "receipt" && !file) {
+      setError("Please select a receipt image or PDF first.");
+      return;
+    }
+    if (mode === "text" && textInput.trim().length < 2) {
+      setError("Please describe your transaction first.");
+      return;
+    }
+    setProcessing(true);
+    try {
+      const extracted =
+        mode === "receipt"
+          ? await api.captureReceiptWithAi(businessId, token, file!)
+          : await api.captureTextWithAi(businessId, token, textInput.trim(), language);
+      const list = [extracted, ...(extracted.additional_proposals ?? [])].map(toEditable);
+      setQueue(list);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "AI extraction failed.");
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  async function handleConfirm(e: React.FormEvent) {
+    e.preventDefault();
+    if (!proposal || !proposal.transaction_type) return;
+    setError(null);
+    setSaving(true);
+    try {
+      const res = await api.confirmAiProposal(businessId, token, {
+        transaction_type: proposal.transaction_type,
+        amount: proposal.amount.trim(),
+        description: proposal.description.trim(),
+        category: proposal.category,
+        transaction_date: proposal.transaction_date,
+        document_id: proposal.document_id,
+      });
+      const remaining = queue.slice(1);
+      setQueue(remaining);
+      setNotice(
+        `Saved ${res.transaction.transaction_type} of ${formatMoney(
+          res.transaction.amount,
+          currency
+        )}.`
+      );
+      if (remaining.length === 0) {
+        setTextInput("");
+        setFile(null);
+        if (fileRef.current) fileRef.current.value = "";
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to confirm proposal.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleConfirmAll() {
+    if (queue.length === 0) return;
+    setError(null);
+    setSaving(true);
+    try {
+      let count = 0;
+      for (const item of queue) {
+        if (!item.transaction_type) {
+          throw new Error("Please select sale or expense on all proposals first.");
+        }
+        await api.confirmAiProposal(businessId, token, {
+          transaction_type: item.transaction_type,
+          amount: item.amount.trim(),
+          description: item.description.trim(),
+          category: item.category,
+          transaction_date: item.transaction_date,
+          document_id: item.document_id,
+        });
+        count += 1;
+      }
+      setQueue([]);
+      setTextInput("");
+      setFile(null);
+      setNotice(`Saved ${count} confirmed transactions.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save all proposals.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDiscard() {
+    const docId = proposal?.document_id;
+    setQueue((prev) => prev.slice(1));
+    if (docId) {
+      await api.discardUnconfirmedDocument(businessId, token, docId).catch(() => undefined);
+    }
+  }
+
+  const categories =
+    proposal?.transaction_type === "sale"
+      ? SALE_CATEGORIES
+      : proposal?.transaction_type === "expense"
+        ? EXPENSE_CATEGORIES
+        : [];
+
+  return (
+    <div className="space-y-4">
+      {notice ? (
+        <div className="rounded-xl border border-primary/30 bg-accent px-4 py-3 text-xs font-medium text-accent-foreground">
+          {notice}
+        </div>
+      ) : null}
+      {error ? (
+        <div className="rounded-xl border border-destructive/35 bg-destructive/10 px-4 py-3 text-xs text-destructive">
+          {error}
+        </div>
+      ) : null}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Left: Input */}
+        <div className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-secondary p-1">
+            <button
+              type="button"
+              onClick={() => setMode("receipt")}
+              className={`flex cursor-pointer items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold ${
+                mode === "receipt" ? "bg-card text-brand shadow-2xs" : "text-muted-foreground"
+              }`}
+            >
+              <Camera className="h-4 w-4" />
+              Receipt Photo / PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("text")}
+              className={`flex cursor-pointer items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold ${
+                mode === "text" ? "bg-card text-brand shadow-2xs" : "text-muted-foreground"
+              }`}
+            >
+              <FileText className="h-4 w-4" />
+              Plain Text
+            </button>
+          </div>
+
+          {mode === "receipt" ? (
+            <div
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const dropped = e.dataTransfer.files?.[0];
+                if (dropped) setFile(dropped);
+              }}
+              className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-input bg-secondary/40 p-8 text-center"
+            >
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,application/pdf"
+                className="hidden"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+              <Upload className="h-6 w-6 text-brand" />
+              <p className="text-sm font-medium text-foreground">
+                {file ? file.name : "Drop receipt here or choose a file"}
+              </p>
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="cursor-pointer rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-secondary"
+              >
+                Choose file
+              </button>
+            </div>
+          ) : (
+            <textarea
+              rows={5}
+              value={textInput}
+              onChange={(e) => setTextInput(e.target.value)}
+              placeholder="e.g., Sold groceries worth 12,500 rupees today and paid 2,000 for electricity"
+              className="w-full rounded-xl border border-input bg-card p-3.5 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/25"
+            />
+          )}
+
+          <button
+            type="button"
+            disabled={processing || saving}
+            onClick={() => void handleExtract()}
+            className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-50"
+          >
+            {processing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Analyzing with AI...
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" />
+                Extract transaction proposal
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Right: Review */}
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <h2 className="pb-3 text-base font-bold text-foreground">Review &amp; Confirm</h2>
+          {!proposal ? (
+            <p className="py-12 text-center text-sm text-muted-foreground">
+              No active proposal. Upload a receipt or enter text on the left.
+            </p>
+          ) : (
+            <form onSubmit={(e) => void handleConfirm(e)} className="space-y-3.5">
+              {queue.length > 1 ? (
+                <div className="rounded-xl border border-primary/30 bg-accent px-3.5 py-2 text-xs font-medium text-accent-foreground">
+                  {queue.length} transactions detected — review and confirm below.
+                </div>
+              ) : null}
+              {proposal.clarification_question ? (
+                <div className="rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs text-foreground">
+                  {proposal.clarification_question}
+                </div>
+              ) : null}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select
+                  required
+                  value={proposal.transaction_type}
+                  onChange={(e) => {
+                    const nextType = e.target.value as TransactionType | "";
+                    const list =
+                      nextType === "sale"
+                        ? SALE_CATEGORIES
+                        : nextType === "expense"
+                          ? EXPENSE_CATEGORIES
+                          : [];
+                    updateCurrent({
+                      ...proposal,
+                      transaction_type: nextType,
+                      category: (list as readonly string[]).includes(proposal.category)
+                        ? proposal.category
+                        : (list[0] ?? ""),
+                    });
+                  }}
+                  className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
+                >
+                  <option value="">Select type...</option>
+                  <option value="sale">Sale</option>
+                  <option value="expense">Expense</option>
+                </select>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  required
+                  placeholder={`Amount (${currency})`}
+                  value={proposal.amount}
+                  onChange={(e) => updateCurrent({ ...proposal, amount: e.target.value })}
+                  className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
+                />
+                <select
+                  required
+                  value={proposal.category}
+                  onChange={(e) => updateCurrent({ ...proposal, category: e.target.value })}
+                  className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
+                >
+                  <option value="">Select category...</option>
+                  {categories.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="date"
+                  required
+                  value={proposal.transaction_date}
+                  onChange={(e) =>
+                    updateCurrent({ ...proposal, transaction_date: e.target.value })
+                  }
+                  className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
+                />
+              </div>
+
+              <input
+                type="text"
+                required
+                placeholder="Description"
+                value={proposal.description}
+                onChange={(e) => updateCurrent({ ...proposal, description: e.target.value })}
+                className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm"
+              />
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                >
+                  <Check className="h-4 w-4" />
+                  {confirmLabel}
+                </button>
+                {queue.length > 1 ? (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void handleConfirmAll()}
+                    className="inline-flex h-10 cursor-pointer items-center justify-center rounded-xl bg-secondary px-3.5 text-xs font-semibold text-secondary-foreground hover:bg-secondary/80 disabled:opacity-50"
+                  >
+                    {confirmAllLabel} ({queue.length})
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleDiscard()}
+                  className="inline-flex h-10 cursor-pointer items-center justify-center gap-1 rounded-xl border border-input bg-card px-3 text-xs font-semibold text-foreground hover:bg-secondary"
+                >
+                  <X className="h-4 w-4" />
+                  Discard
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -293,12 +293,23 @@ async def run_assistant_chat(
     ref_date = reference_date or _today_sl()
 
     if not transactions:
-        return AssistantChatResponse(
-            answer=(
-                f"{business.business_name} does not have any confirmed transactions recorded yet. "
-                "Add a sale or expense using Universal AI Capture or Transactions, and I will "
-                "answer your questions using your verified business records."
+        empty_answers = {
+            "si": (
+                f"{business.business_name} සඳහා තවමත් තහවුරු කළ ගනුදෙනු කිසිවක් සටහන් කර නොමැත. "
+                "AI Capture හෝ Transactions හරහා විකුණුමක් හෝ වියදමක් එක් කරන්න."
             ),
+            "ta": (
+                f"{business.business_name} நிறுவனத்திற்கு இன்னும் உறுதிப்படுத்தப்பட்ட பரிவர்த்தனைகள் எதுவும் பதிவு செய்யப்படவில்லை. "
+                "AI Capture அல்லது Transactions மூலம் விற்பனை அல்லது செலவைச் சேர்க்கவும்."
+            ),
+        }
+        default_empty = (
+            f"{business.business_name} does not have any confirmed transactions recorded yet. "
+            "Add a sale or expense using Universal AI Capture or Transactions, and I will "
+            "answer your questions using your verified business records."
+        )
+        return AssistantChatResponse(
+            answer=empty_answers.get(request.language, default_empty),
             tools_used=[],
             insights=[],
             insufficient_data=True,
@@ -355,6 +366,7 @@ async def run_assistant_chat(
         tool_results_json=serialized_results,
         insights=insights,
         insufficient_data=insufficient_data,
+        language=request.language,
     )
 
     return AssistantChatResponse(

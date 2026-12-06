@@ -18,7 +18,9 @@ import {
 import { cn } from "@/lib/utils";
 import { setActiveBusinessCookie } from "@/lib/active-business";
 import { BizMateLogo } from "@/components/shared/bizmate-logo";
+import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/client";
@@ -27,16 +29,16 @@ import type { Business } from "@/types/database";
 
 interface NavItem {
   href: string;
-  label: string;
+  key: "dashboard" | "transactions" | "capture" | "assistant" | "settings";
   icon: React.ComponentType<{ className?: string }>;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/transactions", label: "Transactions", icon: Receipt },
-  { href: "/capture", label: "AI Capture", icon: Sparkles },
-  { href: "/assistant", label: "AI Assistant", icon: Bot },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/dashboard", key: "dashboard", icon: LayoutDashboard },
+  { href: "/transactions", key: "transactions", icon: Receipt },
+  { href: "/capture", key: "capture", icon: Sparkles },
+  { href: "/assistant", key: "assistant", icon: Bot },
+  { href: "/settings", key: "settings", icon: Settings },
 ];
 
 export function AppShell({
@@ -54,6 +56,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { copy } = useT();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [signingOut, setSigningOut] = React.useState(false);
 
@@ -88,7 +91,8 @@ export function AppShell({
         <Link href="/dashboard" className="flex items-center">
           <BizMateLogo size="sm" />
         </Link>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
+          <LanguageSwitcher compact />
           <ThemeToggle compact />
           <Button
             variant="ghost"
@@ -104,7 +108,7 @@ export function AppShell({
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-card transition-transform lg:static lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-border bg-card transition-transform lg:static lg:translate-x-0",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
@@ -145,11 +149,11 @@ export function AppShell({
             className="flex items-center gap-1.5 px-1 text-xs font-medium text-brand hover:text-brand"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Add another business</span>
+            <span>{copy.nav.addBusiness}</span>
           </Link>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3" aria-label="Main navigation">
+        <nav className="flex-1 space-y-1.5 p-3.5" aria-label="Main navigation">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -159,7 +163,7 @@ export function AppShell({
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all",
+                  "flex items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-sm font-medium leading-snug transition-all",
                   active
                     ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -173,13 +177,14 @@ export function AppShell({
                       : "text-muted-foreground"
                   )}
                 />
-                <span>{item.label}</span>
+                <span>{copy.nav[item.key]}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="space-y-1 border-t border-border p-3">
+        <div className="space-y-2 border-t border-border p-3">
+          <LanguageSwitcher />
           <ThemeToggle />
           <Button
             variant="ghost"
@@ -188,7 +193,7 @@ export function AppShell({
             disabled={signingOut}
           >
             <LogOut className="h-4 w-4" />
-            <span>{signingOut ? "Signing out..." : "Sign out"}</span>
+            <span>{signingOut ? copy.nav.signingOut : copy.nav.signOut}</span>
           </Button>
         </div>
       </aside>

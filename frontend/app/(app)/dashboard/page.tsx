@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { requireUserAndBusiness } from "@/lib/business";
 import { DashboardClient } from "@/components/dashboard/dashboard-client";
-import { BackendHealthBadge } from "@/components/shared/backend-health-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -20,7 +19,7 @@ export default async function DashboardPage() {
             <Badge variant="neutral">{business.business_type}</Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Financial overview in {business.currency} calculated from confirmed Supabase records.
+            Financial overview in {business.currency} from your confirmed business records.
           </p>
         </div>
 
@@ -36,8 +35,6 @@ export default async function DashboardPage() {
           </Link>
         </div>
       </div>
-
-      <BackendHealthBadge />
 
       <DashboardClient
         key={business.id}

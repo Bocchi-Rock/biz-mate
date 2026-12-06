@@ -497,3 +497,32 @@ def test_text_capture_extracts_multiple_transactions() -> None:
     assert body["additional_proposals"][0]["transaction_type"] == "expense"
     assert body["additional_proposals"][0]["amount"] == "2000.00"
     assert body["additional_proposals"][0]["category"] == "Electricity"
+
+
+def test_text_capture_forwards_requested_language() -> None:
+    """POST /ai/capture/text passes language ('si'/'ta') to Gemini service."""
+    seen_languages: list[str] = []
+
+    class LangFakeGemini(FakeGeminiService):
+        async def extract_text_transactions(self, **kwargs: Any) -> list[GeminiTextExtraction]:
+            seen_languages.append(str(kwargs.get("language")))
+            return [
+                GeminiTextExtraction(
+                    transaction_type="sale",
+                    amount=Decimal("5000.00"),
+                    currency="LKR",
+                    description="බඩු විකුණුම්",
+                    suggested_category="Product Sales",
+                    transaction_date=date(2026, 12, 6),
+                )
+            ]
+
+    client, _ = _client(LangFakeGemini())
+    resp = client.post(
+        f"/businesses/{BIZ_A_ID}/ai/capture/text",
+        headers={"Authorization": f"Bearer {_token(USER_A_ID)}"},
+        json={"text": "අද රු. 5000 ක බඩු විකුණුවා", "language": "si"},
+    )
+    assert resp.status_code == 200
+    assert seen_languages == ["si"]
+    assert resp.json()["description"] == "බඩු විකුණුම්"

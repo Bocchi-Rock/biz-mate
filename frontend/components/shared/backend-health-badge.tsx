@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 export function BackendHealthBadge() {
+  const isDev = process.env.NODE_ENV !== "production";
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -52,11 +53,19 @@ export function BackendHealthBadge() {
       }
     }
 
+    if (!isDev) {
+      return;
+    }
+
     void runInitialCheck();
     return () => {
       active = false;
     };
-  }, []);
+  }, [isDev]);
+
+  if (!isDev) {
+    return null;
+  }
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">

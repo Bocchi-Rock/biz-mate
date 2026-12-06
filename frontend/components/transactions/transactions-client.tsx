@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   Check,
+  Download,
   FileText,
   Filter,
   Loader2,
@@ -20,6 +21,7 @@ import {
   listTransactions,
   updateTransaction,
 } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
 import {
   EXPENSE_CATEGORIES,
@@ -70,6 +72,7 @@ export function TransactionsClient({
   businessId: string;
   currency: string;
 }) {
+  const { copy } = useT();
   const [today] = React.useState(() => new Date().toISOString().slice(0, 10));
   const [transactions, setTransactions] = React.useState<Transaction[]>([]);
   const [receiptDocByTx, setReceiptDocByTx] = React.useState<Record<string, string>>({});
@@ -291,6 +294,44 @@ export function TransactionsClient({
             <Plus className="h-4 w-4" />
             Add Expense
           </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={transactions.length === 0}
+            onClick={() => {
+              const escapeCsv = (val: string) =>
+                `"${val.replaceAll('"', '""')}"`;
+              const header = [
+                "Date",
+                "Type",
+                "Category",
+                "Description",
+                "Amount",
+                "Currency",
+              ].join(",");
+              const rows = transactions.map((tx) =>
+                [
+                  escapeCsv(tx.transaction_date),
+                  escapeCsv(tx.transaction_type),
+                  escapeCsv(tx.category),
+                  escapeCsv(tx.description),
+                  escapeCsv(tx.amount),
+                  escapeCsv(currency),
+                ].join(",")
+              );
+              const csv = [header, ...rows].join("\r\n");
+              const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `bizmate-transactions-${today}.csv`;
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+          >
+            <Download className="h-4 w-4" />
+            {copy.transactions.exportCsv}
+          </Button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -352,7 +393,7 @@ export function TransactionsClient({
               {editingId ? "Edit Transaction" : "New Transaction"}
             </CardTitle>
             <CardDescription>
-              All monetary values are stored in {currency} with exact 2-decimal precision.
+              All amounts are recorded in {currency}.
             </CardDescription>
           </CardHeader>
           <CardContent>

@@ -19,6 +19,7 @@ import {
   discardUnconfirmedDocument,
   formatMoney,
 } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
 import {
   EXPENSE_CATEGORIES,
@@ -69,12 +70,6 @@ const ALLOWED_MIME_TYPES = new Set([
   "application/pdf",
 ]);
 
-const SAMPLE_TEXT_PROMPTS = [
-  "I sold groceries worth 12,500 rupees today.",
-  "I spent 3,000 rupees buying products from my supplier.",
-  "Paid 1,500 rupees for electricity.",
-];
-
 function toEditableProposal(
   raw: AiTransactionProposal,
   fallbackCurrency: string
@@ -107,6 +102,7 @@ export function UniversalAiCapture({
   businessId: string;
   currency?: string;
 }) {
+  const { language, copy } = useT();
   const [mode, setMode] = React.useState<"receipt" | "text">("receipt");
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
@@ -220,7 +216,7 @@ export function UniversalAiCapture({
       const extracted =
         mode === "receipt"
           ? await captureReceiptWithAi(businessId, token, selectedFile!)
-          : await captureTextWithAi(businessId, token, textInput.trim());
+          : await captureTextWithAi(businessId, token, textInput.trim(), language);
 
       const allProposals = [
         extracted,
@@ -341,6 +337,63 @@ export function UniversalAiCapture({
     }
   }
 
+  async function handleConfirmAll() {
+    if (pendingProposals.length === 0) return;
+    setError(null);
+    for (const item of pendingProposals) {
+      const numeric = Number(item.amount);
+      if (
+        !item.transaction_type ||
+        !item.amount.trim() ||
+        Number.isNaN(numeric) ||
+        numeric <= 0 ||
+        !item.category ||
+        !item.transaction_date ||
+        !item.description.trim()
+      ) {
+        setError(
+          "Please fill in all required fields on each proposal before confirming all."
+        );
+        return;
+      }
+    }
+
+    setSaving(true);
+    try {
+      const token = await getAccessToken();
+      let savedCount = 0;
+      for (const item of pendingProposals) {
+        if (!item.transaction_type) continue;
+        await confirmAiProposal(businessId, token, {
+          transaction_type: item.transaction_type,
+          amount: item.amount.trim(),
+          description: item.description.trim(),
+          category: item.category,
+          transaction_date: item.transaction_date,
+          document_id: item.document_id,
+        });
+        savedCount += 1;
+      }
+      setSavedNotice(`Saved ${savedCount} confirmed transactions to your ledger.`);
+      setPendingProposals([]);
+      setTextInput("");
+      setSelectedFile(null);
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(null);
+      }
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to save all transactions."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function handleCancelProposal() {
     setError(null);
     const docId = proposal?.document_id;
@@ -371,8 +424,8 @@ export function UniversalAiCapture({
   return (
     <div className="space-y-6">
       <Alert variant="default">
-        <span className="font-medium">Human-in-the-loop safety:</span>{" "}
-        Gemini only proposes transactions. Nothing is saved to your books until you
+        <span className="font-medium">Review before saving:</span>{" "}
+        AI only proposes transactions. Nothing is saved to your books until you
         review and click <strong>Confirm &amp; save</strong>.
       </Alert>
 
@@ -416,7 +469,7 @@ export function UniversalAiCapture({
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
               <CardTitle>1. Capture Input</CardTitle>
-              <Badge variant="default">Gemini AI</Badge>
+              <Badge variant="default">Smart AI</Badge>
             </div>
             <CardDescription>
               Upload a receipt photo or describe your sale or expense in plain language.
@@ -437,7 +490,7 @@ export function UniversalAiCapture({
                 }`}
               >
                 <Camera className="h-4 w-4" />
-                Receipt Photo
+                {copy.capture.receiptTab}
               </button>
               <button
                 type="button"
@@ -452,7 +505,7 @@ export function UniversalAiCapture({
                 }`}
               >
                 <FileText className="h-4 w-4" />
-                Text Input
+                {copy.capture.textTab}
               </button>
             </div>
 
@@ -510,7 +563,7 @@ export function UniversalAiCapture({
                   className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 <div className="flex flex-wrap gap-1.5">
-                  {SAMPLE_TEXT_PROMPTS.map((sample) => (
+                  {copy.capture.samplePrompts.map((sample) => (
                     <button
                       key={sample}
                       type="button"
@@ -533,12 +586,12 @@ export function UniversalAiCapture({
               {processing ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Extracting with Gemini...
+                  {copy.capture.extracting}
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  Extract transaction proposal
+                  {copy.capture.extractBtn}
                 </>
               )}
             </Button>
@@ -558,7 +611,7 @@ export function UniversalAiCapture({
               <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
                 <Loader2 className="h-6 w-6 animate-spin text-brand" />
                 <p className="text-sm text-muted-foreground">
-                  Gemini is analyzing your {mode === "receipt" ? "receipt" : "message"}...
+                  AI is analyzing your {mode === "receipt" ? "receipt" : "message"}...
                 </p>
               </div>
             ) : !proposal ? (
@@ -764,7 +817,7 @@ export function UniversalAiCapture({
                   />
                 </div>
 
-                <div className="flex items-center gap-3 pt-2">
+                <div className="flex flex-wrap items-center gap-2 pt-2">
                   <Button type="submit" className="flex-1" disabled={saving}>
                     {saving ? (
                       <>
@@ -774,10 +827,20 @@ export function UniversalAiCapture({
                     ) : (
                       <>
                         <Check className="h-4 w-4" />
-                        Confirm &amp; save
+                        {copy.capture.confirmSave}
                       </>
                     )}
                   </Button>
+                  {pendingProposals.length > 1 ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={saving}
+                      onClick={() => void handleConfirmAll()}
+                    >
+                      {copy.capture.confirmAll} ({pendingProposals.length})
+                    </Button>
+                  ) : null}
                   <Button
                     type="button"
                     variant="outline"

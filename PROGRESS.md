@@ -182,6 +182,10 @@
 
 - [x] Day 5 (Branding, Light/Dark Themes, Landing Page & Password Reset): Added shared PNG logo (`frontend/public/logo.png`, `frontend/app/icon.png`) across app UI and Resend emails, light/dark theme toggle (`ThemeToggle` + Tailwind `.dark` tokens), redesigned landing page (`frontend/app/page.tsx`), multi-transaction text extraction, and Forgot Password reset flow (`POST /auth/forgot-password` + `/reset-password`).
 
+- [x] Day 5 (Trilingual EN/SI/TA Switcher & Productivity Upgrades): Added English / Sinhala (සිංහල) / Tamil (தமிழ்) UI & Gemini AI language switcher (`frontend/lib/i18n.ts`, `LanguageSwitcher`), 1-click CSV Export on Transactions, Today & This Month pulse cards on Dashboard, and Confirm & Save All batch confirmation in AI Capture.
+
+- [x] Day 5 (Standalone Desktop & Mobile Apps): Built standalone Tauri v2 + Vite + React desktop app (`desktop/`) with launch AuthModal (no landing page), tray shortcuts, and full workspace; and Expo React Native mobile app (`mobile/`) with camera/gallery receipt capture, SecureStore auth, and `@bizmate/shared` integration.
+
 - [x] Project foundation implemented.
 
 

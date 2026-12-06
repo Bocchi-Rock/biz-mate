@@ -147,6 +147,7 @@ class TextCaptureRequest(BaseModel):
     """Request body for natural-language transaction extraction."""
 
     text: str = Field(..., min_length=2, max_length=1000)
+    language: Literal["en", "si", "ta"] = "en"
 
     @field_validator("text")
     @classmethod

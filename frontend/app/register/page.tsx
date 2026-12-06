@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { registerAccount, resendVerificationEmail } from "@/lib/api";
 import { BizMateLogo } from "@/components/shared/bizmate-logo";
+import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
@@ -96,7 +97,8 @@ export default function RegisterPage() {
   if (pendingEmail) {
     return (
       <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-12">
-        <div className="absolute right-4 top-4">
+        <div className="absolute right-4 top-4 flex items-center gap-2">
+          <LanguageSwitcher compact />
           <ThemeToggle compact />
         </div>
         <Card className="w-full max-w-md">
@@ -153,7 +155,8 @@ export default function RegisterPage() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-12">
-      <div className="absolute right-4 top-4">
+      <div className="absolute right-4 top-4 flex items-center gap-2">
+        <LanguageSwitcher compact />
         <ThemeToggle compact />
       </div>
       <Card className="w-full max-w-md">

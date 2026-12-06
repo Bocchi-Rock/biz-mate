@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "BizMate AI",
+    "slug": "bizmate-ai",
+    "version": "0.1.0",
+    "scheme": "bizmate",
+    "orientation": "portrait",
+    "icon": "./assets/logo.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#059669"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "lk.bizmate.mobile",
+      "infoPlist": {
+        "NSCameraUsageDescription": "BizMate AI uses the camera to scan supplier receipts and bills.",
+        "NSPhotoLibraryUsageDescription": "BizMate AI lets you select receipt photos from your library."
+      }
+    },
+    "android": {
+      "package": "lk.bizmate.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/logo.png",
+        "backgroundColor": "#059669"
+      },
+      "permissions": [
+        "CAMERA"
+      ]
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Select receipt photos to extract transaction details.",
+          "cameraPermission": "Take photos of receipts and bills for AI extraction."
+        }
+      ],
+      "expo-asset"
+    ]
+  }
+}

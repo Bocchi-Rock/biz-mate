@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   ArrowRight,
@@ -11,8 +13,9 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { BizMateLogo } from "@/components/shared/bizmate-logo";
+import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
-import { BackendHealthBadge } from "@/components/shared/backend-health-badge";
+import { useT } from "@/lib/i18n";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,27 +27,30 @@ import {
 } from "@/components/ui/card";
 
 export default function HomePage() {
+  const { copy } = useT();
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Sticky Navbar */}
       <header className="material sticky top-0 z-30 border-b border-border/80">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <div className="flex items-center gap-3">
             <BizMateLogo size="md" />
             <Badge variant="default" className="hidden sm:inline-flex">
               LKR Ready
             </Badge>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <LanguageSwitcher compact />
             <ThemeToggle compact />
             <Link href="/login">
               <Button variant="ghost" size="sm">
-                Sign in
+                {copy.landing.signIn}
               </Button>
             </Link>
             <Link href="/register">
               <Button size="sm">
-                Get started
+                {copy.landing.getStarted}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
@@ -65,19 +71,18 @@ export default function HomePage() {
             <div className="space-y-6 lg:col-span-7">
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>AI Bookkeeping for Sri Lankan SMEs</span>
+                <span>{copy.landing.badge}</span>
               </div>
 
               <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-[3.35rem] lg:leading-[1.08]">
-                Turn receipts &amp; daily notes into{" "}
+                {copy.landing.heroStart}{" "}
                 <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-sky-500 bg-clip-text text-transparent dark:from-emerald-400 dark:via-teal-300 dark:to-sky-400">
-                  verified business books.
+                  {copy.landing.heroHighlight}
                 </span>
               </h1>
 
               <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Snap a supplier bill or type a quick note in plain English. BizMate AI turns it
-                into an editable proposal—so nothing hits your ledger until you confirm.
+                {copy.landing.heroDesc}
               </p>
 
               <div className="flex flex-wrap items-center gap-3.5 pt-1">
@@ -86,7 +91,7 @@ export default function HomePage() {
                     size="lg"
                     className="shadow-lg shadow-emerald-600/25 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-600/30"
                   >
-                    Start free for your business
+                    {copy.landing.ctaPrimary}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
@@ -96,7 +101,7 @@ export default function HomePage() {
                     size="lg"
                     className="transition-all hover:-translate-y-0.5"
                   >
-                    Sign in to dashboard
+                    {copy.landing.ctaSecondary}
                   </Button>
                 </Link>
               </div>
@@ -104,7 +109,7 @@ export default function HomePage() {
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-medium text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  Exact Decimal LKR math
+                  Accurate LKR totals
                 </span>
                 <span className="flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -186,16 +191,14 @@ export default function HomePage() {
             </div>
           </section>
 
-          <BackendHealthBadge />
-
           {/* 3-Step Workflow */}
           <section className="space-y-8">
             <div className="text-center">
               <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                How BizMate AI works
+                {copy.landing.howItWorks}
               </h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                From daily receipts to verified financial clarity in three steps.
+                {copy.landing.howItWorksSub}
               </p>
             </div>
 
@@ -213,7 +216,7 @@ export default function HomePage() {
                 </CardHeader>
                 <CardContent className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
                   <MessageSquareText className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Powered by Gemini structured extraction</span>
+                  <span>Smart AI receipt &amp; text extraction</span>
                 </CardContent>
               </Card>
 
@@ -224,8 +227,7 @@ export default function HomePage() {
                   </div>
                   <CardTitle className="pt-2">2. Review &amp; Confirm</CardTitle>
                   <CardDescription>
-                    Edit amounts, categories, or dates before anything is saved to your PostgreSQL
-                    ledger.
+                    Edit amounts, categories, or dates before anything is saved to your books.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
@@ -247,7 +249,7 @@ export default function HomePage() {
                 </CardHeader>
                 <CardContent className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
                   <TrendingUp className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                  <span>Decimal-exact financial summaries</span>
+                  <span>Accurate real-time summaries</span>
                 </CardContent>
               </Card>
             </div>
@@ -256,22 +258,21 @@ export default function HomePage() {
           {/* Bottom CTA Banner */}
           <section className="rounded-2xl border border-emerald-500/25 bg-gradient-to-r from-emerald-600/10 via-teal-500/10 to-sky-500/10 p-8 text-center sm:p-10">
             <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Ready to organize your business finances?
+              {copy.landing.bottomTitle}
             </h2>
             <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
-              Set up your shop in under a minute, switch between multiple businesses anytime, and
-              let AI handle the data entry.
+              {copy.landing.bottomSub}
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link href="/register">
                 <Button size="lg" className="shadow-lg shadow-emerald-600/20">
-                  Create free account
+                  {copy.landing.getStarted}
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
               <Link href="/login">
                 <Button variant="outline" size="lg">
-                  Sign in
+                  {copy.landing.signIn}
                 </Button>
               </Link>
             </div>

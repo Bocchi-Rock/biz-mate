@@ -41,6 +41,13 @@ npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 
+# Tauri / Rust / Desktop / Mobile
+desktop/dist/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+mobile/.expo/
+mobile/dist/
+
 # OS & Editors
 .DS_Store
 Thumbs.db

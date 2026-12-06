@@ -33,9 +33,17 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins(self) -> list[str]:
-        """Return configured CORS origins from comma-separated FRONTEND_ORIGIN."""
+        """Return configured CORS origins plus Tauri desktop app origins."""
         origins = [origin.strip() for origin in self.frontend_origin.split(",") if origin.strip()]
-        return origins or ["http://localhost:3000"]
+        base_origins = origins or ["http://localhost:3000"]
+        tauri_origins = [
+            "http://localhost:1420",
+            "http://127.0.0.1:1420",
+            "http://tauri.localhost",
+            "https://tauri.localhost",
+            "tauri://localhost",
+        ]
+        return list(dict.fromkeys([*base_origins, *tauri_origins]))
 
     @property
     def public_app_url(self) -> str:

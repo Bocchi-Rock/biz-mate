@@ -583,3 +583,43 @@ def test_forgot_password_sends_reset_email_and_hides_missing_accounts() -> None:
     assert sent["logo_url"] == "http://localhost:3000/logo.png"
     assert "type=recovery" in sent["reset_url"]
     assert "next=%2Freset-password" in sent["reset_url"]
+
+
+def test_native_deep_link_redirect_url_and_untrusted_origin_rejection() -> None:
+    """Native deep links (bizmate://) are allowed while arbitrary external origins are rejected."""
+    client, _, fake_email = _build_test_client(debug=False, email_configured=True)
+
+    native_res = client.post(
+        "/auth/register",
+        json={
+            "full_name": "Mobile Owner",
+            "email": "mobile@lankamart.lk",
+            "password": "password123",
+            "redirect_url": "bizmate://auth/confirm",
+        },
+    )
+    assert native_res.status_code == 201
+    assert fake_email.sent_emails[0]["verify_url"].startswith(
+        "bizmate://auth/confirm?token_hash=hashed-signup-token&type=signup"
+    )
+
+    evil_res = client.post(
+        "/auth/register",
+        json={
+            "full_name": "Attacker",
+            "email": "attacker@lankamart.lk",
+            "password": "password123",
+            "redirect_url": "https://evil.example/phish",
+        },
+    )
+    assert evil_res.status_code == 400
+    assert evil_res.json()["code"] == "invalid_redirect_url"
+
+
+def test_cors_allows_tauri_desktop_origin() -> None:
+    """GET /health allows Tauri desktop app origins (prod + Vite dev) via CORS."""
+    client, _, _ = _build_test_client()
+    for origin in ("http://tauri.localhost", "http://localhost:1420"):
+        res = client.get("/health", headers={"Origin": origin})
+        assert res.status_code == 200
+        assert res.headers.get("access-control-allow-origin") == origin

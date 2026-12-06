@@ -229,6 +229,7 @@ async def capture_text(
             business_name=business.business_name,
             business_type=business.business_type,
             default_currency=business.currency,
+            language=payload.language,
         )
     else:
         single = await gemini.extract_text_transaction(
@@ -236,6 +237,7 @@ async def capture_text(
             business_name=business.business_name,
             business_type=business.business_type,
             default_currency=business.currency,
+            language=payload.language,
         )
         extracted_list = [single]
 
