@@ -39,7 +39,8 @@
           "cameraPermission": "Take photos of receipts and bills for AI extraction."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-font"
     ]
   }
 }

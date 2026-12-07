@@ -45,9 +45,18 @@ pnpm-debug.log*
 desktop/dist/
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
+
 mobile/.expo/
 mobile/dist/
-mobile/android
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+
+*.exe
+*.msi
+*.dmg
+*.apk
+*.aab
 
 # OS & Editors
 .DS_Store
