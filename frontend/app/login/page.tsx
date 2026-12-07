@@ -6,10 +6,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, KeyRound, Loader2, Mail } from "lucide-react";
 import { requestPasswordReset, resendVerificationEmail } from "@/lib/api";
 import { BizMateLogo } from "@/components/shared/bizmate-logo";
+import { LocalizedText } from "@/components/shared/localized-page-header";
 import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
+import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -25,6 +27,7 @@ import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 
 function LoginForm() {
+  const { t } = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") || "/dashboard";
@@ -38,7 +41,7 @@ function LoginForm() {
   const [resending, setResending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(queryError);
   const [notice, setNotice] = React.useState<string | null>(
-    isVerified ? "Email verified! Sign in to continue." : null
+    isVerified ? t("Email verified! Sign in to continue.") : null
   );
   const [showResend, setShowResend] = React.useState(false);
 
@@ -56,7 +59,7 @@ function LoginForm() {
     setShowResend(false);
 
     if (!isConfigured) {
-      setError("Supabase environment variables are not configured in frontend/.env.local.");
+      setError(t("Supabase environment variables are not configured in frontend/.env.local."));
       return;
     }
 
@@ -79,7 +82,7 @@ function LoginForm() {
       router.push(redirectTo);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to sign in.");
+      setError(err instanceof Error ? err.message : t("Failed to sign in."));
     } finally {
       setLoading(false);
     }
@@ -88,7 +91,7 @@ function LoginForm() {
   async function handleResend() {
     const cleaned = email.trim().toLowerCase();
     if (!cleaned) {
-      setError("Enter your email address first to resend the verification email.");
+      setError(t("Enter your email address first to resend the verification email."));
       return;
     }
     setResending(true);
@@ -99,7 +102,7 @@ function LoginForm() {
       setNotice(res.message);
       setShowResend(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to resend verification email.");
+      setError(err instanceof Error ? err.message : t("Unable to resend verification email."));
     } finally {
       setResending(false);
     }
@@ -112,7 +115,7 @@ function LoginForm() {
 
     const cleaned = resetEmail.trim().toLowerCase();
     if (!cleaned) {
-      setResetError("Please enter your email address.");
+      setResetError(t("Please enter your email address."));
       return;
     }
 
@@ -122,7 +125,7 @@ function LoginForm() {
       setResetNotice(res.message);
     } catch (err) {
       setResetError(
-        err instanceof Error ? err.message : "Unable to send password reset email."
+        err instanceof Error ? err.message : t("Unable to send password reset email.")
       );
     } finally {
       setSendingReset(false);
@@ -138,15 +141,15 @@ function LoginForm() {
               <BizMateLogo size="sm" />
             </Link>
           </div>
-          <CardTitle className="text-xl">Sign in to your business</CardTitle>
+          <CardTitle className="text-xl">{t("Sign in to your business")}</CardTitle>
           <CardDescription>
-            Enter your email and password to access your ledger and AI tools.
+            {t("Enter your email and password to access your ledger and AI tools.")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {!isConfigured ? (
             <Alert variant="warning">
-              Supabase credentials are not configured yet. Add{" "}
+              {t("Supabase credentials are not configured yet. Add")}{" "}
               <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
               <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
               <code className="font-mono text-xs">frontend/.env.local</code>.
@@ -167,12 +170,12 @@ function LoginForm() {
               {resending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Sending verification email...
+                  {t("Sending verification email...")}
                 </>
               ) : (
                 <>
                   <Mail className="h-4 w-4" />
-                  Resend verification email
+                  {t("Resend verification email")}
                 </>
               )}
             </Button>
@@ -180,7 +183,7 @@ function LoginForm() {
 
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("Email")}</Label>
               <Input
                 id="email"
                 type="email"
@@ -194,7 +197,7 @@ function LoginForm() {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t("Password")}</Label>
                 <button
                   type="button"
                   onClick={() => {
@@ -205,7 +208,7 @@ function LoginForm() {
                   }}
                   className="text-xs font-medium text-brand hover:underline cursor-pointer"
                 >
-                  Forgot password?
+                  {t("Forgot password?")}
                 </button>
               </div>
               <Input
@@ -223,11 +226,11 @@ function LoginForm() {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Signing in...
+                  {t("Signing in...")}
                 </>
               ) : (
                 <>
-                  Sign in
+                  {t("Sign in")}
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -235,12 +238,12 @@ function LoginForm() {
           </form>
 
           <p className="text-center text-sm text-muted-foreground">
-            New to BizMate AI?{" "}
+            {t("New to BizMate AI?")}{" "}
             <Link
               href="/register"
               className="font-medium text-brand hover:underline"
             >
-              Create an account
+              {t("Create an account")}
             </Link>
           </p>
         </CardContent>
@@ -252,10 +255,10 @@ function LoginForm() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <KeyRound className="h-4 w-4 text-brand" />
-              Reset your password
+              {t("Reset your password")}
             </DialogTitle>
             <DialogDescription>
-              We&apos;ll send a password reset link to your email address.
+              {t("We'll send a password reset link to your email address.")}
             </DialogDescription>
           </DialogHeader>
 
@@ -265,7 +268,7 @@ function LoginForm() {
 
             <form onSubmit={(e) => void handleForgotSubmit(e)} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="resetEmail">Account email</Label>
+                <Label htmlFor="resetEmail">{t("Account email")}</Label>
                 <Input
                   id="resetEmail"
                   type="email"
@@ -281,16 +284,16 @@ function LoginForm() {
                   variant="outline"
                   onClick={() => setForgotOpen(false)}
                 >
-                  Cancel
+                  {t("Cancel")}
                 </Button>
                 <Button type="submit" disabled={sendingReset}>
                   {sendingReset ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Sending...
+                      {t("Sending...")}
                     </>
                   ) : (
-                    "Send reset link"
+                    t("Send reset link")
                   )}
                 </Button>
               </DialogFooter>
@@ -309,7 +312,7 @@ export default function LoginPage() {
         <LanguageSwitcher compact />
         <ThemeToggle compact />
       </div>
-      <React.Suspense fallback={<div className="text-sm text-muted-foreground">Loading...</div>}>
+      <React.Suspense fallback={<div className="text-sm text-muted-foreground"><LocalizedText source="Loading..." /></div>}>
         <LoginForm />
       </React.Suspense>
     </div>

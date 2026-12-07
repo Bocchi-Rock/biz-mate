@@ -1,62 +1,186 @@
 import * as React from "react";
-import { Save, Trash2 } from "lucide-react";
-import { BUSINESS_TYPES, SUPPORTED_CURRENCIES, type Business } from "@bizmate/shared";
+import {
+  Activity,
+  AlertTriangle,
+  Building2,
+  Check,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Save,
+  Trash2,
+  User,
+} from "lucide-react";
+import {
+  BUSINESS_TYPES,
+  SUPPORTED_CURRENCIES,
+  type AppLanguage,
+  type Business,
+  type HealthResponse,
+} from "@bizmate/shared";
 import { api } from "@/lib/api";
+import { translateDesktopText } from "@/lib/preferences";
+
+const CUSTOM_TYPE_VALUE = "__custom__";
+
+function resolveType(value: string) {
+  return (BUSINESS_TYPES as readonly string[]).includes(value)
+    ? { selected: value, custom: "" }
+    : { selected: CUSTOM_TYPE_VALUE, custom: value };
+}
 
 export function SettingsTab({
   activeBusiness,
   businesses,
   token,
+  email,
+  language,
+  initialFullName,
   onReload,
 }: {
   activeBusiness: Business;
   businesses: Business[];
   token: string;
+  email: string;
+  language: AppLanguage;
+  initialFullName: string;
   onReload: (preferredBusinessId?: string) => Promise<void>;
 }) {
+  const t = (source: string, values?: Readonly<Record<string, string | number>>) =>
+    translateDesktopText(language, source, values);
+  const initialType = resolveType(activeBusiness.business_type);
   const [name, setName] = React.useState(activeBusiness.business_name);
-  const [bizType, setBizType] = React.useState(activeBusiness.business_type);
+  const [selectedType, setSelectedType] = React.useState(initialType.selected);
+  const [customType, setCustomType] = React.useState(initialType.custom);
   const [currency, setCurrency] = React.useState(activeBusiness.currency);
-  const [saving, setSaving] = React.useState(false);
+  const [fullName, setFullName] = React.useState(initialFullName);
+  const [newBusinessName, setNewBusinessName] = React.useState("");
+  const [newBusinessType, setNewBusinessType] = React.useState<string>(BUSINESS_TYPES[0]);
+  const [newCustomType, setNewCustomType] = React.useState("");
+  const [newCurrency, setNewCurrency] = React.useState("LKR");
+  const [showNewForm, setShowNewForm] = React.useState(false);
+  const [showDelete, setShowDelete] = React.useState(false);
+  const [confirmDeleteText, setConfirmDeleteText] = React.useState("");
+  const [savingBusiness, setSavingBusiness] = React.useState(false);
+  const [savingProfile, setSavingProfile] = React.useState(false);
+  const [creating, setCreating] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [health, setHealth] = React.useState<HealthResponse | null>(null);
+  const [healthError, setHealthError] = React.useState<string | null>(null);
+  const [checkingHealth, setCheckingHealth] = React.useState(true);
 
-  const [confirmDeleteText, setConfirmDeleteText] = React.useState("");
-  const [showDelete, setShowDelete] = React.useState(false);
-  const [deleting, setDeleting] = React.useState(false);
+  const checkHealth = React.useCallback(async () => {
+    setCheckingHealth(true);
+    setHealthError(null);
+    try {
+      setHealth(await api.checkBackendHealth());
+    } catch (err) {
+      setHealth(null);
+      setHealthError(
+        err instanceof Error
+          ? err.message
+          : translateDesktopText(language, "Unable to reach FastAPI backend.")
+      );
+    } finally {
+      setCheckingHealth(false);
+    }
+  }, [language]);
 
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
+  React.useEffect(() => {
+    void checkHealth();
+  }, [checkHealth]);
+
+  async function handleSaveBusiness(event: React.FormEvent) {
+    event.preventDefault();
+    const resolvedType = selectedType === CUSTOM_TYPE_VALUE ? customType.trim() : selectedType;
+    if (!name.trim() || !resolvedType) {
+      setError(t("Business name and type are required."));
+      return;
+    }
     setError(null);
     setNotice(null);
-    setSaving(true);
+    setSavingBusiness(true);
     try {
       await api.updateBusiness(activeBusiness.id, token, {
         business_name: name.trim(),
-        business_type: bizType.trim(),
+        business_type: resolvedType,
         currency,
       });
-      setNotice("Business settings updated.");
+      setNotice(t("Business settings saved."));
       await onReload(activeBusiness.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update business.");
+      setError(err instanceof Error ? err.message : t("Failed to update business settings."));
     } finally {
-      setSaving(false);
+      setSavingBusiness(false);
     }
   }
 
-  async function handleDelete() {
-    if (businesses.length <= 1) return;
+  async function handleSaveProfile(event: React.FormEvent) {
+    event.preventDefault();
+    if (!fullName.trim()) {
+      setError(t("Full name cannot be blank."));
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    setSavingProfile(true);
+    try {
+      await api.updateMyProfile(token, { full_name: fullName.trim() });
+      setNotice(t("Owner profile updated."));
+      await onReload(activeBusiness.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Failed to update owner profile."));
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  async function handleCreateBusiness(event: React.FormEvent) {
+    event.preventDefault();
+    const resolvedType =
+      newBusinessType === CUSTOM_TYPE_VALUE ? newCustomType.trim() : newBusinessType;
+    if (!newBusinessName.trim() || !resolvedType) {
+      setError(t("Business name and type are required."));
+      return;
+    }
+    setError(null);
+    setCreating(true);
+    try {
+      const created = await api.createBusiness(token, {
+        business_name: newBusinessName.trim(),
+        business_type: resolvedType,
+        currency: newCurrency,
+      });
+      setShowNewForm(false);
+      setNewBusinessName("");
+      setNewCustomType("");
+      await onReload(created.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Unable to create business."));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDeleteBusiness() {
+    if (
+      businesses.length <= 1 ||
+      confirmDeleteText.trim() !== activeBusiness.business_name.trim()
+    ) {
+      return;
+    }
     setDeleting(true);
     setError(null);
     try {
       await api.deleteBusiness(activeBusiness.id, token);
-      const fallback = businesses.find((b) => b.id !== activeBusiness.id);
+      const fallback = businesses.find((business) => business.id !== activeBusiness.id);
       setShowDelete(false);
       setConfirmDeleteText("");
       await onReload(fallback?.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to delete business.");
+      setError(err instanceof Error ? err.message : t("Unable to delete business."));
     } finally {
       setDeleting(false);
     }
@@ -75,104 +199,321 @@ export function SettingsTab({
         </div>
       ) : null}
 
-      <form
-        onSubmit={(e) => void handleSave(e)}
-        className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-sm"
-      >
-        <h2 className="text-base font-bold text-foreground">Active Business Settings</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <input
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Business name"
-            className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
-          />
-          <select
-            value={bizType}
-            onChange={(e) => setBizType(e.target.value)}
-            className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
-          >
-            {BUSINESS_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-            {!(BUSINESS_TYPES as readonly string[]).includes(bizType) ? (
-              <option value={bizType}>{bizType}</option>
-            ) : null}
-          </select>
-          <select
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
-            className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
-          >
-            {SUPPORTED_CURRENCIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.label}
-              </option>
-            ))}
-          </select>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+        <div className="flex items-center gap-2.5 text-sm">
+          <Activity className="h-4 w-4 text-primary" />
+          <span className="font-medium">{t("Backend API:")}</span>
+          {checkingHealth ? (
+            <span className="rounded-full bg-secondary px-2.5 py-1 text-xs">{t("Checking /health...")}</span>
+          ) : health ? (
+            <span className="rounded-full bg-primary px-2.5 py-1 text-xs text-primary-foreground">
+              {t("Connected ({status} · {environment})", { status: health.status, environment: health.environment })}
+            </span>
+          ) : (
+            <span className="rounded-full bg-destructive px-2.5 py-1 text-xs text-destructive-foreground">
+              {t("Offline")}
+            </span>
+          )}
+          {healthError ? <span className="text-xs text-destructive">{healthError}</span> : null}
         </div>
         <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+          type="button"
+          onClick={() => void checkHealth()}
+          disabled={checkingHealth}
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-input px-3 text-xs font-semibold disabled:opacity-50"
         >
-          <Save className="h-4 w-4" />
-          {saving ? "Saving..." : "Save changes"}
+          <RefreshCw className={`h-3.5 w-3.5 ${checkingHealth ? "animate-spin" : ""}`} />
+          {t("Check")}
         </button>
-      </form>
+      </div>
 
-      <div className="rounded-2xl border border-destructive/30 bg-card p-6 shadow-sm">
-        <h2 className="text-base font-bold text-destructive">Delete Business</h2>
-        {businesses.length <= 1 ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            You must keep at least one business on your account. Add another business first.
+      <div className="grid gap-6 md:grid-cols-2">
+        <form
+          onSubmit={(event) => void handleSaveBusiness(event)}
+          className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-sm"
+        >
+          <div className="flex items-center gap-2">
+            <Building2 className="h-5 w-5 text-brand" />
+            <h2 className="text-base font-bold">{t("Active Business Details")}</h2>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {t("Customize your business name, category, and display currency.")}
           </p>
-        ) : !showDelete ? (
+          <label className="block space-y-2 text-xs font-semibold">
+            {t("Business Name")}
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={120}
+              required
+              className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm font-normal"
+            />
+          </label>
+          <label className="block space-y-2 text-xs font-semibold">
+            {t("Business Type")}
+            <select
+              value={selectedType}
+              onChange={(event) => setSelectedType(event.target.value)}
+              className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm font-normal"
+            >
+              {BUSINESS_TYPES.map((type) => <option key={type}>{t(type)}</option>)}
+              <option value={CUSTOM_TYPE_VALUE}>{t("Custom business type...")}</option>
+            </select>
+          </label>
+          {selectedType === CUSTOM_TYPE_VALUE ? (
+            <label className="block space-y-2 text-xs font-semibold">
+              {t("Custom Business Type")}
+              <input
+                value={customType}
+                onChange={(event) => setCustomType(event.target.value)}
+                maxLength={80}
+                required
+                placeholder={t("e.g., Bakery & Pastry Shop")}
+                className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm font-normal"
+              />
+            </label>
+          ) : null}
+          <label className="block space-y-2 text-xs font-semibold">
+            {t("Currency")}
+            <select
+              value={currency}
+              onChange={(event) => setCurrency(event.target.value)}
+              className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm font-normal"
+            >
+              {SUPPORTED_CURRENCIES.map((item) => (
+                <option key={item.code} value={item.code}>{t(item.label)}</option>
+              ))}
+              {!SUPPORTED_CURRENCIES.some((item) => item.code === currency) ? (
+                <option value={currency}>{currency}</option>
+              ) : null}
+            </select>
+            <span className="block text-xs font-normal text-muted-foreground">
+              {t("Changing currency updates display labels without converting existing recorded amounts.")}
+            </span>
+          </label>
+          <button
+            type="submit"
+            disabled={savingBusiness}
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+          >
+            {savingBusiness ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {savingBusiness ? t("Saving...") : t("Save Business Settings")}
+          </button>
+        </form>
+
+        <form
+          onSubmit={(event) => void handleSaveProfile(event)}
+          className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-sm"
+        >
+          <div className="flex items-center gap-2">
+            <User className="h-5 w-5 text-brand" />
+            <h2 className="text-base font-bold">{t("Owner Account")}</h2>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {t("All businesses below are managed under your owner account.")}
+          </p>
+          <label className="block space-y-2 text-xs font-semibold">
+            {t("Owner Full Name")}
+            <input
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
+              maxLength={120}
+              required
+              placeholder={t("Your full name")}
+              className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm font-normal"
+            />
+          </label>
+          <label className="block space-y-2 text-xs font-semibold">
+            {t("Email Address")}
+            <input value={email} disabled className="h-11 w-full rounded-xl border border-input bg-secondary px-4 text-sm font-normal disabled:opacity-70" />
+          </label>
+          <button
+            type="submit"
+            disabled={savingProfile}
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-input bg-card px-4 text-xs font-semibold disabled:opacity-50"
+          >
+            {savingProfile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {savingProfile ? t("Updating...") : t("Save Owner Name")}
+          </button>
+        </form>
+      </div>
+
+      <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold">{t("Your Businesses ({count})", { count: businesses.length })}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("Switch between your businesses or add a new business under the same owner account.")}
+            </p>
+          </div>
           <button
             type="button"
-            onClick={() => setShowDelete(true)}
-            className="mt-3 inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-destructive px-4 text-xs font-semibold text-destructive-foreground"
+            onClick={() => setShowNewForm((shown) => !shown)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground"
           >
-            <Trash2 className="h-4 w-4" />
-            Delete {activeBusiness.business_name}
+            <Plus className="h-4 w-4" />
+            {showNewForm ? t("Cancel") : t("Add New Business")}
           </button>
+        </div>
+
+        {showNewForm ? (
+          <form
+            onSubmit={(event) => void handleCreateBusiness(event)}
+            className="mt-4 space-y-4 rounded-xl border border-primary/30 bg-accent/40 p-4"
+          >
+            <p className="text-sm font-semibold">{t("Create a new business")}</p>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <label className="space-y-1.5 text-xs font-semibold">
+                {t("Business Name")}
+                <input
+                  value={newBusinessName}
+                  onChange={(event) => setNewBusinessName(event.target.value)}
+                  maxLength={120}
+                  required
+                  className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm font-normal"
+                />
+              </label>
+              <label className="space-y-1.5 text-xs font-semibold">
+                {t("Business Type")}
+                <select
+                  value={newBusinessType}
+                  onChange={(event) => setNewBusinessType(event.target.value)}
+                  className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm font-normal"
+                >
+                  {BUSINESS_TYPES.map((type) => <option key={type}>{t(type)}</option>)}
+                  <option value={CUSTOM_TYPE_VALUE}>{t("Custom business type...")}</option>
+                </select>
+              </label>
+              <label className="space-y-1.5 text-xs font-semibold">
+                {t("Currency")}
+                <select
+                  value={newCurrency}
+                  onChange={(event) => setNewCurrency(event.target.value)}
+                  className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm font-normal"
+                >
+                  {SUPPORTED_CURRENCIES.map((item) => (
+                    <option key={item.code} value={item.code}>{t(item.label)}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {newBusinessType === CUSTOM_TYPE_VALUE ? (
+              <label className="block space-y-1.5 text-xs font-semibold">
+                {t("Custom Business Type")}
+                <input
+                  value={newCustomType}
+                  onChange={(event) => setNewCustomType(event.target.value)}
+                  maxLength={80}
+                  required
+                  className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm font-normal"
+                />
+              </label>
+            ) : null}
+            <button
+              type="submit"
+              disabled={creating}
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {creating ? t("Creating...") : t("Create & Switch to Business")}
+            </button>
+          </form>
+        ) : null}
+
+        <div className="mt-4 divide-y divide-border rounded-xl border border-border">
+          {businesses.map((business) => {
+            const active = business.id === activeBusiness.id;
+            return (
+              <div key={business.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="truncate font-medium">{business.business_name}</span>
+                    <span className="rounded-full bg-secondary px-2.5 py-1 text-xs">{business.currency}</span>
+                    {active ? <span className="rounded-full bg-primary px-2.5 py-1 text-xs text-primary-foreground">{t("Active")}</span> : null}
+                  </div>
+                  <p className="text-xs text-muted-foreground">{t(business.business_type)}</p>
+                </div>
+                {active ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-brand">
+                    <Check className="h-4 w-4" /> {t("Selected")}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void onReload(business.id)}
+                    className="h-8 rounded-lg border border-input px-3 text-xs font-semibold"
+                  >
+                    {t("Switch")}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-destructive/30 bg-card p-6 shadow-sm">
+        <div className="flex items-center gap-2 text-destructive">
+          <AlertTriangle className="h-5 w-5" />
+          <h2 className="text-base font-bold">{t("Danger Zone")}</h2>
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t("Permanently delete the active business and all of its transactions and receipts.")}
+        </p>
+        {businesses.length <= 1 ? (
+          <p className="mt-4 text-sm text-muted-foreground">
+            {t("You must keep at least one business on your account. Add another business before deleting {business}.", { business: activeBusiness.business_name })}
+          </p>
+        ) : !showDelete ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              {t("Delete {business} permanently. This action cannot be undone.", { business: activeBusiness.business_name })}
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowDelete(true)}
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-destructive px-4 text-xs font-semibold text-destructive-foreground"
+            >
+              <Trash2 className="h-4 w-4" /> {t("Delete business")}
+            </button>
+          </div>
         ) : (
-          <div className="mt-3 space-y-3">
-            <p className="text-xs text-muted-foreground">
-              Type <strong>{activeBusiness.business_name}</strong> to confirm permanent deletion:
+          <div className="mt-4 space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
+            <p className="text-sm text-destructive">
+              {t("To confirm deletion of {business} and all its financial records, type its exact name below:", { business: activeBusiness.business_name })}
             </p>
             <input
               value={confirmDeleteText}
-              onChange={(e) => setConfirmDeleteText(e.target.value)}
+              onChange={(event) => setConfirmDeleteText(event.target.value)}
               placeholder={activeBusiness.business_name}
-              className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm"
+              aria-label={t("Confirm business name for deletion")}
+              className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm"
             />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                disabled={
-                  deleting ||
-                  confirmDeleteText.trim() !== activeBusiness.business_name.trim()
-                }
-                onClick={() => void handleDelete()}
-                className="h-10 cursor-pointer rounded-xl bg-destructive px-4 text-xs font-semibold text-destructive-foreground disabled:opacity-50"
+                disabled={deleting || confirmDeleteText.trim() !== activeBusiness.business_name.trim()}
+                onClick={() => void handleDeleteBusiness()}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-destructive px-4 text-xs font-semibold text-destructive-foreground disabled:opacity-50"
               >
-                {deleting ? "Deleting..." : "Confirm delete"}
+                {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                {deleting ? t("Deleting...") : t("Permanently delete business")}
               </button>
               <button
                 type="button"
-                onClick={() => setShowDelete(false)}
-                className="h-10 cursor-pointer rounded-xl border border-input bg-card px-4 text-xs font-semibold"
+                disabled={deleting}
+                onClick={() => {
+                  setShowDelete(false);
+                  setConfirmDeleteText("");
+                }}
+                className="h-10 rounded-xl border border-input bg-card px-4 text-xs font-semibold disabled:opacity-50"
               >
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

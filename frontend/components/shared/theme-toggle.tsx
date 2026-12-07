@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 export type ThemeMode = "light" | "dark";
 
@@ -45,7 +47,14 @@ export function applyTheme(mode: ThemeMode): void {
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 
-export function ThemeToggle({ compact = false }: { compact?: boolean }) {
+export function ThemeToggle({
+  compact = false,
+  className,
+}: {
+  compact?: boolean;
+  className?: string;
+}) {
+  const { t } = useT();
   const theme = React.useSyncExternalStore(
     subscribeTheme,
     getClientTheme,
@@ -61,19 +70,19 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       type="button"
       variant="ghost"
       size={compact ? "icon" : "sm"}
-      aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+      aria-label={theme === "dark" ? t("Switch to light theme") : t("Switch to dark theme")}
       onClick={handleToggle}
-      className={compact ? "" : "w-full justify-start"}
+      className={cn(compact ? "" : "w-full justify-start", className)}
     >
       {theme === "dark" ? (
         <>
           <Sun className="h-4 w-4 text-foreground" />
-          {compact ? null : <span>Light theme</span>}
+          {compact ? null : <span>{t("Light theme")}</span>}
         </>
       ) : (
         <>
           <Moon className="h-4 w-4 text-muted-foreground" />
-          {compact ? null : <span>Dark theme</span>}
+          {compact ? null : <span>{t("Dark theme")}</span>}
         </>
       )}
     </Button>

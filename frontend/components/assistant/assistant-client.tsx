@@ -42,7 +42,7 @@ export function AssistantClient({
   businessName: string;
   currency: string;
 }) {
-  const { language, copy } = useT();
+  const { language, copy, t } = useT();
   const [messages, setMessages] = React.useState<ChatMessage[]>(() => [
     {
       id: "welcome",
@@ -84,7 +84,7 @@ export function AssistantClient({
       } = await supabase.auth.getSession();
 
       if (!session?.access_token) {
-        throw new Error("Your session expired. Please sign in again.");
+        throw new Error(t("Your session expired. Please sign in again."));
       }
 
       const res = await askAssistant(
@@ -107,7 +107,7 @@ export function AssistantClient({
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to get a response from BizMate AI Assistant."
+          : t("Unable to get a response from BizMate AI Assistant.")
       );
     } finally {
       setLoading(false);
@@ -119,8 +119,7 @@ export function AssistantClient({
       <Alert variant="default" className="flex items-center gap-2.5">
         <ShieldCheck className="h-4 w-4 shrink-0 text-brand" />
         <span>
-          BizMate AI Assistant uses only 5 approved backend calculation tools and never runs
-          arbitrary SQL or modifies your financial records.
+          {t("BizMate AI Assistant uses only 5 approved backend calculation tools and never runs arbitrary SQL or modifies your financial records.")}
         </span>
       </Alert>
 
@@ -128,9 +127,9 @@ export function AssistantClient({
 
       <Card>
         <CardHeader>
-          <CardTitle>Business Brain Chat</CardTitle>
+          <CardTitle>{t("Business Brain Chat")}</CardTitle>
           <CardDescription>
-            Click a suggested question or type your own question about {businessName}.
+            {t("Click a suggested question or type your own question about {business}.", { business: businessName })}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -170,7 +169,9 @@ export function AssistantClient({
                         : "border border-border bg-card text-foreground"
                     }`}
                   >
-                    {msg.content}
+                    {msg.id === "welcome"
+                      ? copy.assistant.welcome(businessName, currency)
+                      : msg.content}
                   </div>
 
                   {process.env.NODE_ENV !== "production" &&
@@ -178,7 +179,7 @@ export function AssistantClient({
                   msg.toolsUsed.length > 0 ? (
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[11px] text-muted-foreground">
-                        Verified tools:
+                        {t("Verified tools:")}
                       </span>
                       {msg.toolsUsed.map((tool, i) => (
                         <Badge
@@ -218,7 +219,7 @@ export function AssistantClient({
             {loading ? (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-brand" />
-                <span>Calculating verified results with Business Brain...</span>
+                <span>{t("Calculating verified results with Business Brain...")}</span>
               </div>
             ) : null}
           </div>

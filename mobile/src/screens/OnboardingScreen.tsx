@@ -8,23 +8,30 @@ import {
   TextInput,
   View,
 } from "react-native";
+import type { AppLanguage } from "@bizmate/shared";
 import { BUSINESS_TYPES, SUPPORTED_CURRENCIES, type Business } from "@bizmate/shared";
 import { api } from "../lib/api";
+import { translateMobileText } from "../lib/i18n";
 import type { MobilePalette } from "../lib/theme";
 
 export function OnboardingScreen({
   palette,
+  language,
   token,
   canCancel,
+  onChangeLanguage,
   onCreated,
   onCancel,
 }: {
   palette: MobilePalette;
+  language: AppLanguage;
   token: string;
   canCancel: boolean;
+  onChangeLanguage: (language: AppLanguage) => void;
   onCreated: (biz: Business) => void;
   onCancel?: () => void;
 }) {
+  const t = (source: string) => translateMobileText(language, source);
   const [name, setName] = React.useState("");
   const [bizType, setBizType] = React.useState<string>(BUSINESS_TYPES[0]);
   const [currency, setCurrency] = React.useState("LKR");
@@ -33,7 +40,7 @@ export function OnboardingScreen({
 
   async function handleCreate() {
     if (!name.trim()) {
-      setError("Please enter your business name.");
+      setError(t("Please enter your business name."));
       return;
     }
     setLoading(true);
@@ -46,7 +53,7 @@ export function OnboardingScreen({
       });
       onCreated(created);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to create business.");
+      setError(err instanceof Error ? err.message : t("Unable to create business."));
     } finally {
       setLoading(false);
     }
@@ -60,12 +67,28 @@ export function OnboardingScreen({
       <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
         {canCancel && onCancel ? (
           <Pressable onPress={onCancel} style={{ alignSelf: "flex-end", marginBottom: 8 }}>
-            <Text style={{ color: palette.primary, fontWeight: "600", fontSize: 13 }}>Cancel</Text>
+            <Text style={{ color: palette.primary, fontWeight: "600", fontSize: 13 }}>{t("Cancel")}</Text>
           </Pressable>
         ) : null}
-        <Text style={[styles.title, { color: palette.text }]}>Set up your business</Text>
+        <View style={[styles.languageRow, { backgroundColor: palette.secondary }]}>
+          {(["en", "si", "ta"] as const).map((code) => (
+            <Pressable
+              key={code}
+              onPress={() => onChangeLanguage(code)}
+              style={[
+                styles.languageButton,
+                language === code && { backgroundColor: palette.card },
+              ]}
+            >
+              <Text style={{ color: palette.text, fontSize: 11, fontWeight: "700" }}>
+                {code === "en" ? "EN" : code === "si" ? "සිං" : "தமி"}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={[styles.title, { color: palette.text }]}>{t("Set up your business")}</Text>
         <Text style={{ color: palette.muted, fontSize: 13, marginBottom: 16 }}>
-          Create a business profile under your owner account.
+          {t("Create a business profile under your owner account.")}
         </Text>
 
         {error ? (
@@ -73,14 +96,14 @@ export function OnboardingScreen({
         ) : null}
 
         <TextInput
-          placeholder="Business name (e.g., Lanka Mart)"
+          placeholder={t("Business name (e.g., Lanka Mart)")}
           placeholderTextColor={palette.muted}
           value={name}
           onChangeText={setName}
           style={[styles.input, { borderColor: palette.border, color: palette.text }]}
         />
 
-        <Text style={[styles.label, { color: palette.text }]}>Business type</Text>
+        <Text style={[styles.label, { color: palette.text }]}>{t("Business type")}</Text>
         <View style={styles.chipWrap}>
           {BUSINESS_TYPES.slice(0, 6).map((t) => (
             <Pressable
@@ -94,12 +117,12 @@ export function OnboardingScreen({
                 },
               ]}
             >
-              <Text style={{ color: palette.text, fontSize: 12, fontWeight: "600" }}>{t}</Text>
+              <Text style={{ color: palette.text, fontSize: 12, fontWeight: "600" }}>{translateMobileText(language, t)}</Text>
             </Pressable>
           ))}
         </View>
 
-        <Text style={[styles.label, { color: palette.text }]}>Currency</Text>
+        <Text style={[styles.label, { color: palette.text }]}>{t("Currency")}</Text>
         <View style={styles.chipWrap}>
           {SUPPORTED_CURRENCIES.slice(0, 4).map((c) => (
             <Pressable
@@ -127,7 +150,7 @@ export function OnboardingScreen({
             <ActivityIndicator color={palette.primaryText} />
           ) : (
             <Text style={{ color: palette.primaryText, fontWeight: "700", fontSize: 15 }}>
-              Continue
+              {t("Continue")}
             </Text>
           )}
         </Pressable>
@@ -139,6 +162,8 @@ export function OnboardingScreen({
 const styles = StyleSheet.create({
   scroll: { flexGrow: 1, justifyContent: "center", padding: 20 },
   card: { borderRadius: 20, borderWidth: 1, padding: 22 },
+  languageRow: { flexDirection: "row", borderRadius: 12, padding: 4, marginBottom: 14, gap: 4 },
+  languageButton: { flex: 1, alignItems: "center", paddingVertical: 6, borderRadius: 8 },
   title: { fontSize: 20, fontWeight: "700", marginBottom: 4 },
   input: { height: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, marginBottom: 14, fontSize: 14 },
   label: { fontSize: 12, fontWeight: "700", marginBottom: 8 },

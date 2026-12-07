@@ -72,7 +72,7 @@ export function TransactionsClient({
   businessId: string;
   currency: string;
 }) {
-  const { copy } = useT();
+  const { copy, t, language } = useT();
   const [today] = React.useState(() => new Date().toISOString().slice(0, 10));
   const [transactions, setTransactions] = React.useState<Transaction[]>([]);
   const [receiptDocByTx, setReceiptDocByTx] = React.useState<Record<string, string>>({});
@@ -98,10 +98,10 @@ export function TransactionsClient({
       data: { session },
     } = await supabase.auth.getSession();
     if (!session?.access_token) {
-      throw new Error("Your session expired. Please sign in again.");
+      throw new Error(t("Your session expired. Please sign in again."));
     }
     return session.access_token;
-  }, []);
+  }, [t]);
 
   const loadTransactions = React.useCallback(async () => {
     setLoading(true);
@@ -126,12 +126,12 @@ export function TransactionsClient({
       setReceiptDocByTx(docMap);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to load transactions."
+        err instanceof Error ? err.message : t("Failed to load transactions.")
       );
     } finally {
       setLoading(false);
     }
-  }, [businessId, endDate, getToken, startDate, typeFilter]);
+  }, [businessId, endDate, getToken, startDate, t, typeFilter]);
 
   React.useEffect(() => {
     let active = true;
@@ -161,7 +161,7 @@ export function TransactionsClient({
       } catch (err) {
         if (active) {
           setError(
-            err instanceof Error ? err.message : "Failed to load transactions."
+            err instanceof Error ? err.message : t("Failed to load transactions.")
           );
         }
       } finally {
@@ -175,7 +175,7 @@ export function TransactionsClient({
     return () => {
       active = false;
     };
-  }, [businessId, endDate, getToken, startDate, typeFilter]);
+  }, [businessId, endDate, getToken, language, startDate, t, typeFilter]);
 
   async function handleViewReceipt(docId: string) {
     setError(null);
@@ -185,7 +185,7 @@ export function TransactionsClient({
       window.open(res.signed_url, "_blank", "noopener,noreferrer");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to open linked receipt."
+        err instanceof Error ? err.message : t("Unable to open linked receipt.")
       );
     }
   }
@@ -234,7 +234,7 @@ export function TransactionsClient({
           transaction_date: form.transaction_date,
           description: form.description.trim(),
         });
-        setSuccess("Transaction updated.");
+        setSuccess(t("Transaction updated."));
       } else {
         await createTransaction(businessId, token, {
           transaction_type: form.transaction_type,
@@ -243,14 +243,14 @@ export function TransactionsClient({
           transaction_date: form.transaction_date,
           description: form.description.trim(),
         });
-        setSuccess("Transaction saved.");
+        setSuccess(t("Transaction saved."));
       }
       setShowForm(false);
       setEditingId(null);
       await loadTransactions();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to save transaction."
+        err instanceof Error ? err.message : t("Unable to save transaction.")
       );
     } finally {
       setSubmitting(false);
@@ -264,11 +264,11 @@ export function TransactionsClient({
     try {
       const token = await getToken();
       await deleteTransaction(txId, token);
-      setSuccess("Transaction deleted.");
+      setSuccess(t("Transaction deleted."));
       await loadTransactions();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to delete transaction."
+        err instanceof Error ? err.message : t("Unable to delete transaction.")
       );
     } finally {
       setDeletingId(null);
@@ -284,7 +284,7 @@ export function TransactionsClient({
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" onClick={() => openNewForm("sale")}>
             <Plus className="h-4 w-4" />
-            Add Sale
+            {t("Add Sale")}
           </Button>
           <Button
             size="sm"
@@ -292,7 +292,7 @@ export function TransactionsClient({
             onClick={() => openNewForm("expense")}
           >
             <Plus className="h-4 w-4" />
-            Add Expense
+            {t("Add Expense")}
           </Button>
           <Button
             size="sm"
@@ -302,12 +302,12 @@ export function TransactionsClient({
               const escapeCsv = (val: string) =>
                 `"${val.replaceAll('"', '""')}"`;
               const header = [
-                "Date",
-                "Type",
-                "Category",
-                "Description",
-                "Amount",
-                "Currency",
+                t("Date"),
+                t("Type"),
+                t("Category"),
+                t("Description"),
+                t("Amount"),
+                t("Currency"),
               ].join(",");
               const rows = transactions.map((tx) =>
                 [
@@ -337,29 +337,29 @@ export function TransactionsClient({
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Filter className="h-3.5 w-3.5" />
-            <span>Filter:</span>
+            <span>{t("Filter:")}</span>
           </div>
           <select
-            aria-label="Filter by transaction type"
+            aria-label={t("Filter by transaction type")}
             value={typeFilter}
             onChange={(e) =>
               setTypeFilter(e.target.value as TransactionType | "")
             }
             className="h-9 rounded-lg border border-input bg-card px-2.5 text-xs text-foreground"
           >
-            <option value="">All types</option>
-            <option value="sale">Sales</option>
-            <option value="expense">Expenses</option>
+            <option value="">{t("All types")}</option>
+            <option value="sale">{t("Sales")}</option>
+            <option value="expense">{t("Expenses")}</option>
           </select>
           <Input
-            aria-label="Start date"
+            aria-label={t("Start date")}
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
             className="h-9 w-auto text-xs"
           />
           <Input
-            aria-label="End date"
+            aria-label={t("End date")}
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
@@ -375,7 +375,7 @@ export function TransactionsClient({
                 setEndDate("");
               }}
             >
-              Clear
+              {t("Clear")}
             </Button>
           ) : null}
         </div>
@@ -390,17 +390,17 @@ export function TransactionsClient({
         <Card>
           <CardHeader>
             <CardTitle>
-              {editingId ? "Edit Transaction" : "New Transaction"}
+              {editingId ? t("Edit Transaction") : t("New Transaction")}
             </CardTitle>
             <CardDescription>
-              All amounts are recorded in {currency}.
+              {t("All amounts are recorded in {currency}.", { currency })}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="txType">Type</Label>
+                  <Label htmlFor="txType">{t("Type")}</Label>
                   <select
                     id="txType"
                     value={form.transaction_type}
@@ -417,13 +417,13 @@ export function TransactionsClient({
                     }}
                     className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
                   >
-                    <option value="sale">Sale</option>
-                    <option value="expense">Expense</option>
+                    <option value="sale">{t("Sale")}</option>
+                    <option value="expense">{t("Expense")}</option>
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="txAmount">Amount ({currency})</Label>
+                  <Label htmlFor="txAmount">{t("Amount ({currency})", { currency })}</Label>
                   <Input
                     id="txAmount"
                     type="number"
@@ -439,7 +439,7 @@ export function TransactionsClient({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="txCategory">Category</Label>
+                  <Label htmlFor="txCategory">{t("Category")}</Label>
                   <select
                     id="txCategory"
                     value={form.category}
@@ -450,14 +450,14 @@ export function TransactionsClient({
                   >
                     {categoryOptions.map((cat) => (
                       <option key={cat} value={cat}>
-                        {cat}
+                        {t(cat)}
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="txDate">Date</Label>
+                  <Label htmlFor="txDate">{t("Date")}</Label>
                   <Input
                     id="txDate"
                     type="date"
@@ -471,12 +471,12 @@ export function TransactionsClient({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="txDescription">Description</Label>
+                <Label htmlFor="txDescription">{t("Description")}</Label>
                 <Input
                   id="txDescription"
                   type="text"
                   required
-                  placeholder="e.g., Morning retail grocery sales"
+                  placeholder={t("e.g., Morning retail grocery sales")}
                   value={form.description}
                   onChange={(e) =>
                     setForm({ ...form, description: e.target.value })
@@ -489,12 +489,12 @@ export function TransactionsClient({
                   {submitting ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Saving...
+                      {t("Saving...")}
                     </>
                   ) : (
                     <>
                       <Check className="h-4 w-4" />
-                      {editingId ? "Update transaction" : "Save transaction"}
+                      {editingId ? t("Update transaction") : t("Save transaction")}
                     </>
                   )}
                 </Button>
@@ -507,7 +507,7 @@ export function TransactionsClient({
                   }}
                 >
                   <X className="h-4 w-4" />
-                  Cancel
+                  {t("Cancel")}
                 </Button>
               </div>
             </form>
@@ -517,22 +517,25 @@ export function TransactionsClient({
 
       <Card>
         <CardHeader>
-          <CardTitle>Ledger Records</CardTitle>
+          <CardTitle>{t("Ledger Records")}</CardTitle>
           <CardDescription>
-            {transactions.length} confirmed record{transactions.length === 1 ? "" : "s"}
+            {t("{count} confirmed record{plural}", {
+              count: transactions.length,
+              plural: transactions.length === 1 ? "" : "s",
+            })}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {loading ? (
-            <LoadingState message="Loading confirmed transactions..." />
+            <LoadingState message={t("Loading confirmed transactions...")} />
           ) : transactions.length === 0 ? (
             <EmptyState
-              title="No matching transactions found"
-              description="Add a sale or expense above, or clear active date/type filters."
+              title={t("No matching transactions found")}
+              description={t("Add a sale or expense above, or clear active date/type filters.")}
               action={
                 <Button size="sm" onClick={() => openNewForm("sale")}>
                   <Plus className="h-4 w-4" />
-                  Record your first sale
+                  {t("Record your first sale")}
                 </Button>
               }
             />
@@ -541,12 +544,12 @@ export function TransactionsClient({
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-border text-xs uppercase text-muted-foreground">
-                    <th className="py-3 pr-4 font-medium">Date</th>
-                    <th className="py-3 pr-4 font-medium">Type</th>
-                    <th className="py-3 pr-4 font-medium">Category</th>
-                    <th className="py-3 pr-4 font-medium">Description</th>
-                    <th className="py-3 pr-4 text-right font-medium">Amount</th>
-                    <th className="py-3 text-right font-medium">Actions</th>
+                    <th className="py-3 pr-4 font-medium">{t("Date")}</th>
+                    <th className="py-3 pr-4 font-medium">{t("Type")}</th>
+                    <th className="py-3 pr-4 font-medium">{t("Category")}</th>
+                    <th className="py-3 pr-4 font-medium">{t("Description")}</th>
+                    <th className="py-3 pr-4 text-right font-medium">{t("Amount")}</th>
+                    <th className="py-3 text-right font-medium">{t("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -561,11 +564,11 @@ export function TransactionsClient({
                             tx.transaction_type === "sale" ? "default" : "neutral"
                           }
                         >
-                          {tx.transaction_type === "sale" ? "Sale" : "Expense"}
+                          {t(tx.transaction_type === "sale" ? "Sale" : "Expense")}
                         </Badge>
                       </td>
                       <td className="py-3 pr-4 text-foreground/85">
-                        {tx.category}
+                        {t(tx.category)}
                       </td>
                       <td className="py-3 pr-4 text-foreground">
                         {tx.description}
@@ -586,8 +589,8 @@ export function TransactionsClient({
                             <Button
                               variant="ghost"
                               size="icon"
-                              aria-label="View linked receipt"
-                              title="View linked receipt"
+                              aria-label={t("View linked receipt")}
+                              title={t("View linked receipt")}
                               onClick={() =>
                                 void handleViewReceipt(receiptDocByTx[tx.id])
                               }
@@ -598,7 +601,7 @@ export function TransactionsClient({
                           <Button
                             variant="ghost"
                             size="icon"
-                            aria-label="Edit transaction"
+                            aria-label={t("Edit transaction")}
                             onClick={() => openEditForm(tx)}
                           >
                             <Pencil className="h-4 w-4" />
@@ -606,7 +609,7 @@ export function TransactionsClient({
                           <Button
                             variant="ghost"
                             size="icon"
-                            aria-label="Delete transaction"
+                            aria-label={t("Delete transaction")}
                             disabled={deletingId === tx.id}
                             onClick={() => void handleDelete(tx.id)}
                           >

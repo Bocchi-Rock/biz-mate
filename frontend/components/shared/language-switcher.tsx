@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Languages } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { LANGUAGE_OPTIONS, useLanguage } from "@/lib/i18n";
+import { LANGUAGE_OPTIONS, useLanguage, useT } from "@/lib/i18n";
 
 export function LanguageSwitcher({
   compact = false,
@@ -13,11 +13,12 @@ export function LanguageSwitcher({
   className?: string;
 }) {
   const { language, setLanguage } = useLanguage();
+  const { t } = useT();
 
   return (
     <div
       role="group"
-      aria-label="Select language"
+      aria-label={t("Select language")}
       className={cn(
         "inline-flex items-center rounded-xl border border-border bg-secondary/60 p-1",
         compact ? "gap-1" : "w-full justify-between gap-2 px-2 py-1.5",

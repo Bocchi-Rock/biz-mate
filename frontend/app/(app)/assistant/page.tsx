@@ -1,23 +1,19 @@
 import { requireUserAndBusiness } from "@/lib/business";
 import { AssistantClient } from "@/components/assistant/assistant-client";
 import { Badge } from "@/components/ui/badge";
+import { LocalizedPageHeader, LocalizedText } from "@/components/shared/localized-page-header";
 
 export default async function AssistantPage() {
   const { business } = await requireUserAndBusiness();
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            AI Business Assistant
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Ask questions about {business.business_name}&apos;s sales, expenses, and operating result.
-          </p>
-        </div>
-        <Badge variant="default">Verified Records</Badge>
-      </div>
+      <LocalizedPageHeader
+        title="AI Business Assistant"
+        description="Ask questions about {business}'s sales, expenses, and operating result."
+        values={{ business: business.business_name }}
+        badge={<Badge variant="default"><LocalizedText source="Verified Records" /></Badge>}
+      />
 
       <AssistantClient
         key={business.id}

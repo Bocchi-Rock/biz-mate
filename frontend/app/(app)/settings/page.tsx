@@ -1,20 +1,17 @@
 import { requireUserAndBusiness } from "@/lib/business";
 import { BackendHealthBadge } from "@/components/shared/backend-health-badge";
 import { SettingsClient } from "@/components/settings/settings-client";
+import { LocalizedPageHeader } from "@/components/shared/localized-page-header";
 
 export default async function SettingsPage() {
   const { email, fullName, business, businesses } = await requireUserAndBusiness();
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Settings & Business Profile
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Customize your active business details, owner profile, and multiple businesses.
-        </p>
-      </div>
+      <LocalizedPageHeader
+        title="Settings & Business Profile"
+        description="Customize your active business details, owner profile, and multiple businesses."
+      />
 
       <BackendHealthBadge />
 

@@ -10,6 +10,7 @@ import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
+import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,7 @@ import { Alert } from "@/components/ui/alert";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { t } = useT();
   const { isConfigured } = getSupabaseConfig();
 
   const [fullName, setFullName] = React.useState("");
@@ -34,12 +36,12 @@ export default function RegisterPage() {
     setError(null);
 
     if (!isConfigured) {
-      setError("Supabase environment variables are not configured in frontend/.env.local.");
+      setError(t("Supabase environment variables are not configured in frontend/.env.local."));
       return;
     }
 
     if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+      setError(t("Password must be at least 6 characters."));
       return;
     }
 
@@ -73,7 +75,7 @@ export default function RegisterPage() {
       router.push("/onboarding");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to register.");
+      setError(err instanceof Error ? err.message : t("Failed to register."));
     } finally {
       setLoading(false);
     }
@@ -88,7 +90,7 @@ export default function RegisterPage() {
       const res = await resendVerificationEmail(pendingEmail);
       setResendMessage(res.message);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to resend verification email.");
+      setError(err instanceof Error ? err.message : t("Unable to resend verification email."));
     } finally {
       setResending(false);
     }
@@ -106,11 +108,11 @@ export default function RegisterPage() {
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent text-brand">
               <Mail className="h-6 w-6" />
             </div>
-            <CardTitle className="text-xl">Verify your email</CardTitle>
+            <CardTitle className="text-xl">{t("Verify your email")}</CardTitle>
             <CardDescription>
-              We sent a verification link to{" "}
+              {t("We sent a verification link to")}{" "}
               <span className="font-medium text-foreground">{pendingEmail}</span>.
-              Open the link in your inbox to activate your account.
+              {t("Open the link in your inbox to activate your account.")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -134,17 +136,17 @@ export default function RegisterPage() {
               {resending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Sending email...
+                  {t("Sending email...")}
                 </>
               ) : (
-                "Resend verification email"
+                t("Resend verification email")
               )}
             </Button>
 
             <p className="text-center text-sm text-muted-foreground">
-              Already verified?{" "}
+              {t("Already verified?")}{" "}
               <Link href="/login" className="font-medium text-brand hover:underline">
-                Sign in
+                {t("Sign in")}
               </Link>
             </p>
           </CardContent>
@@ -166,15 +168,15 @@ export default function RegisterPage() {
               <BizMateLogo size="sm" />
             </Link>
           </div>
-          <CardTitle className="text-xl">Create your account</CardTitle>
+          <CardTitle className="text-xl">{t("Create your account")}</CardTitle>
           <CardDescription>
-            Register as a business owner to set up your Sri Lankan SME profile.
+            {t("Register as a business owner to set up your Sri Lankan SME profile.")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {!isConfigured ? (
             <Alert variant="warning">
-              Supabase credentials are not configured yet. Add{" "}
+              {t("Supabase credentials are not configured yet. Add")}{" "}
               <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
               <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
               <code className="font-mono text-xs">frontend/.env.local</code>.
@@ -185,7 +187,7 @@ export default function RegisterPage() {
 
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="fullName">Full name</Label>
+              <Label htmlFor="fullName">{t("Full name")}</Label>
               <Input
                 id="fullName"
                 type="text"
@@ -198,7 +200,7 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("Email")}</Label>
               <Input
                 id="email"
                 type="email"
@@ -211,14 +213,14 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t("Password")}</Label>
               <Input
                 id="password"
                 type="password"
                 autoComplete="new-password"
                 required
                 minLength={6}
-                placeholder="At least 6 characters"
+                placeholder={t("At least 6 characters")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -228,11 +230,11 @@ export default function RegisterPage() {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Creating account...
+                  {t("Creating account...")}
                 </>
               ) : (
                 <>
-                  Create account
+                  {t("Create account")}
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -240,9 +242,9 @@ export default function RegisterPage() {
           </form>
 
           <p className="text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
+            {t("Already have an account?")}{" "}
             <Link href="/login" className="font-medium text-brand hover:underline">
-              Sign in
+              {t("Sign in")}
             </Link>
           </p>
         </CardContent>

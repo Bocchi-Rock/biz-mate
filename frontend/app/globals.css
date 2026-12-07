@@ -165,3 +165,27 @@
   backdrop-filter: blur(16px) saturate(160%);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
 }
+
+.dashboard-chart-scroll {
+  scrollbar-color: var(--primary) var(--muted);
+  scrollbar-width: thin;
+}
+
+.dashboard-chart-scroll::-webkit-scrollbar {
+  height: 0.65rem;
+}
+
+.dashboard-chart-scroll::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--muted) 80%, var(--card));
+}
+
+.dashboard-chart-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid var(--card);
+  border-radius: 999px;
+  background-color: var(--primary);
+}
+
+.dashboard-chart-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--brand);
+}

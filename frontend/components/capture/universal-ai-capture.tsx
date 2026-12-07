@@ -102,7 +102,7 @@ export function UniversalAiCapture({
   businessId: string;
   currency?: string;
 }) {
-  const { language, copy } = useT();
+  const { language, copy, t } = useT();
   const [mode, setMode] = React.useState<"receipt" | "text">("receipt");
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
@@ -149,7 +149,7 @@ export function UniversalAiCapture({
       data: { session },
     } = await supabase.auth.getSession();
     if (!session?.access_token) {
-      throw new Error("Your session expired. Please sign in again.");
+      throw new Error(t("Your session expired. Please sign in again."));
     }
     return session.access_token;
   }
@@ -162,18 +162,18 @@ export function UniversalAiCapture({
 
     if (!ALLOWED_MIME_TYPES.has(file.type.toLowerCase())) {
       setError(
-        "Unsupported file format. Upload a PNG, JPG, WebP image or PDF receipt."
+        t("Unsupported file format. Upload a PNG, JPG, WebP image or PDF receipt.")
       );
       return;
     }
 
     if (file.size === 0) {
-      setError("The selected file is empty.");
+      setError(t("The selected file is empty."));
       return;
     }
 
     if (file.size > MAX_FILE_BYTES) {
-      setError("Receipt file exceeds the 5 MB limit.");
+      setError(t("Receipt file exceeds the 5 MB limit."));
       return;
     }
 
@@ -192,11 +192,11 @@ export function UniversalAiCapture({
     setSavedNotice(null);
 
     if (mode === "receipt" && !selectedFile) {
-      setError("Please select a receipt image or PDF first.");
+      setError(t("Please select a receipt image or PDF first."));
       return;
     }
     if (mode === "text" && textInput.trim().length < 2) {
-      setError("Please enter a transaction description first.");
+      setError(t("Please enter a transaction description first."));
       return;
     }
 
@@ -227,7 +227,7 @@ export function UniversalAiCapture({
       setError(
         err instanceof Error
           ? err.message
-          : "AI extraction failed. Please retry or enter the transaction manually."
+          : t("AI extraction failed. Please retry or enter the transaction manually.")
       );
     } finally {
       setProcessing(false);
@@ -264,28 +264,28 @@ export function UniversalAiCapture({
     if (!proposal) return;
 
     if (!proposal.transaction_type) {
-      setError("Please choose whether this transaction is a Sale or an Expense.");
+      setError(t("Please choose whether this transaction is a Sale or an Expense."));
       return;
     }
 
     const numeric = Number(proposal.amount);
     if (!proposal.amount.trim() || Number.isNaN(numeric) || numeric <= 0) {
-      setError("Please enter a valid positive amount before confirming.");
+      setError(t("Please enter a valid positive amount before confirming."));
       return;
     }
 
     if (!proposal.category) {
-      setError("Please select a transaction category.");
+      setError(t("Please select a transaction category."));
       return;
     }
 
     if (!proposal.transaction_date) {
-      setError("Please select the transaction date.");
+      setError(t("Please select the transaction date."));
       return;
     }
 
     if (!proposal.description.trim()) {
-      setError("Please enter a short description.");
+      setError(t("Please enter a short description."));
       return;
     }
 
@@ -303,16 +303,14 @@ export function UniversalAiCapture({
 
       const remainingCount = Math.max(pendingProposals.length - 1, 0);
       setSavedNotice(
-        `Saved ${result.transaction.transaction_type} of ${formatMoney(
-          result.transaction.amount,
-          currency
-        )} (${result.transaction.category})${
-          result.linked_document_id ? " with linked receipt" : ""
-        }.${
+        `${t("Saved {type} of {amount} ({category}){receipt}.", {
+          type: t(result.transaction.transaction_type === "sale" ? "Sale" : "Expense"),
+          amount: formatMoney(result.transaction.amount, currency),
+          category: t(result.transaction.category),
+          receipt: result.linked_document_id ? t(" with linked receipt") : "",
+        })}${
           remainingCount > 0
-            ? ` ${remainingCount} more extracted transaction${
-                remainingCount === 1 ? "" : "s"
-              } ready to review below.`
+            ? ` ${t("{count} more proposals ready to review.", { count: remainingCount })}`
             : ""
         }`
       );
@@ -330,7 +328,7 @@ export function UniversalAiCapture({
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to save confirmed transaction."
+        err instanceof Error ? err.message : t("Failed to save confirmed transaction.")
       );
     } finally {
       setSaving(false);
@@ -352,7 +350,7 @@ export function UniversalAiCapture({
         !item.description.trim()
       ) {
         setError(
-          "Please fill in all required fields on each proposal before confirming all."
+          t("Please fill in all required fields on each proposal before confirming all.")
         );
         return;
       }
@@ -374,7 +372,7 @@ export function UniversalAiCapture({
         });
         savedCount += 1;
       }
-      setSavedNotice(`Saved ${savedCount} confirmed transactions to your ledger.`);
+      setSavedNotice(t("Saved {count} confirmed transactions to your ledger.", { count: savedCount }));
       setPendingProposals([]);
       setTextInput("");
       setSelectedFile(null);
@@ -387,7 +385,7 @@ export function UniversalAiCapture({
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to save all transactions."
+        err instanceof Error ? err.message : t("Failed to save all transactions.")
       );
     } finally {
       setSaving(false);
@@ -408,7 +406,7 @@ export function UniversalAiCapture({
       }
     }
 
-    setSavedNotice("Proposal discarded. No transaction was saved.");
+    setSavedNotice(t("Proposal discarded. No transaction was saved."));
   }
 
   const categories =
@@ -424,9 +422,8 @@ export function UniversalAiCapture({
   return (
     <div className="space-y-6">
       <Alert variant="default">
-        <span className="font-medium">Review before saving:</span>{" "}
-        AI only proposes transactions. Nothing is saved to your books until you
-        review and click <strong>Confirm &amp; save</strong>.
+        <span className="font-medium">{t("Review before saving:")}</span>{" "}
+        {t("AI only proposes transactions. Nothing is saved to your books until you review and click Confirm & Save.")}
       </Alert>
 
       {savedNotice ? (
@@ -435,12 +432,12 @@ export function UniversalAiCapture({
           <div className="flex flex-wrap gap-2">
             <Link href="/dashboard">
               <Button variant="outline" size="sm">
-                View updated dashboard
+                {t("View updated dashboard")}
               </Button>
             </Link>
             <Link href="/transactions">
               <Button variant="outline" size="sm">
-                View in transactions
+                {t("View in transactions")}
               </Button>
             </Link>
           </div>
@@ -457,7 +454,7 @@ export function UniversalAiCapture({
               size="sm"
               onClick={handleManualFallback}
             >
-              Enter manually
+              {t("Enter manually instead")}
             </Button>
           ) : null}
         </Alert>
@@ -468,11 +465,11 @@ export function UniversalAiCapture({
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
-              <CardTitle>1. Capture Input</CardTitle>
-              <Badge variant="default">Smart AI</Badge>
+              <CardTitle>{t("1. Capture Input")}</CardTitle>
+              <Badge variant="default">{t("Smart AI")}</Badge>
             </div>
             <CardDescription>
-              Upload a receipt photo or describe your sale or expense in plain language.
+              {t("Upload a receipt photo or describe your sale or expense in plain language.")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -524,10 +521,10 @@ export function UniversalAiCapture({
                     <p className="text-sm font-medium text-foreground">
                       {selectedFile
                         ? selectedFile.name
-                        : "Upload supplier or shop receipt"}
+                        : t("Upload supplier or shop receipt")}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      PNG, JPG, WebP, or PDF up to 5 MB (stored privately)
+                      {t("PNG, JPG, WebP, or PDF up to 5 MB (stored privately)")}
                     </p>
                   </div>
                   <Button
@@ -536,7 +533,7 @@ export function UniversalAiCapture({
                     size="sm"
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    Choose receipt file
+                    {t("Choose receipt file")}
                   </Button>
                 </div>
 
@@ -545,7 +542,7 @@ export function UniversalAiCapture({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={previewUrl}
-                      alt="Uploaded receipt preview"
+                      alt={t("Uploaded receipt preview")}
                       className="max-h-56 w-full rounded object-contain"
                     />
                   </div>
@@ -553,13 +550,13 @@ export function UniversalAiCapture({
               </div>
             ) : (
               <div className="space-y-3">
-                <Label htmlFor="nlTransaction">Describe your transaction</Label>
+                <Label htmlFor="nlTransaction">{t("Describe your transaction")}</Label>
                 <textarea
                   id="nlTransaction"
                   rows={4}
                   value={textInput}
                   onChange={(e) => setTextInput(e.target.value)}
-                  placeholder="e.g., I sold groceries worth 12,500 rupees today."
+                  placeholder={t("e.g., I sold groceries worth 12,500 rupees today.")}
                   className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 <div className="flex flex-wrap gap-1.5">
@@ -601,9 +598,9 @@ export function UniversalAiCapture({
         {/* Right: Editable Proposal */}
         <Card>
           <CardHeader>
-            <CardTitle>2. Review &amp; Confirm Proposal</CardTitle>
+            <CardTitle>{t("2. Review & Confirm Proposal")}</CardTitle>
             <CardDescription>
-              Verify extracted values, fill any highlighted fields, and confirm to save.
+              {t("Verify extracted values, fill any highlighted fields, and confirm to save.")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -611,16 +608,16 @@ export function UniversalAiCapture({
               <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
                 <Loader2 className="h-6 w-6 animate-spin text-brand" />
                 <p className="text-sm text-muted-foreground">
-                  AI is analyzing your {mode === "receipt" ? "receipt" : "message"}...
+                  {t("AI is analyzing your {source}...", { source: t(mode === "receipt" ? "receipt" : "message") })}
                 </p>
               </div>
             ) : !proposal ? (
               <div className="rounded-xl border border-dashed border-input bg-muted/50 p-8 text-center">
                 <p className="text-sm font-medium text-foreground/85">
-                  No active proposal yet
+                  {t("No active proposal yet")}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Upload a receipt or enter text on the left to extract an editable proposal.
+                  {t("Upload a receipt or enter text on the left to extract an editable proposal.")}
                 </p>
               </div>
             ) : (
@@ -630,8 +627,7 @@ export function UniversalAiCapture({
               >
                 {pendingProposals.length > 1 ? (
                   <Alert variant="success">
-                    <strong>{pendingProposals.length} transactions detected</strong> — review
-                    and confirm each proposal one by one below.
+                    {t("{count} transactions detected — review and confirm each proposal one by one below.", { count: pendingProposals.length })}
                   </Alert>
                 ) : null}
 
@@ -656,18 +652,18 @@ export function UniversalAiCapture({
                   <div className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground space-y-1">
                     {proposal.merchant_name ? (
                       <p>
-                        <strong>Merchant:</strong> {proposal.merchant_name}
+                        <strong>{t("Merchant:")}</strong> {proposal.merchant_name}
                       </p>
                     ) : null}
                     {proposal.tax_amount ? (
                       <p>
-                        <strong>Extracted Tax:</strong>{" "}
+                        <strong>{t("Extracted Tax:")}</strong>{" "}
                         {formatMoney(proposal.tax_amount, proposal.currency)}
                       </p>
                     ) : null}
                     {proposal.document_id ? (
                       <p className="text-brand">
-                        Receipt uploaded privately and ready to link upon confirmation.
+                        {t("Receipt uploaded privately and ready to link upon confirmation.")}
                       </p>
                     ) : null}
                   </div>
@@ -676,7 +672,7 @@ export function UniversalAiCapture({
                 {proposal.items.length > 0 ? (
                   <div className="rounded-lg border border-border p-3 text-xs">
                     <p className="mb-1.5 font-medium text-foreground/85">
-                      Detected Receipt Items
+                      {t("Detected Receipt Items")}
                     </p>
                     <ul className="space-y-1 text-muted-foreground">
                       {proposal.items.slice(0, 6).map((item, idx) => (
@@ -696,7 +692,7 @@ export function UniversalAiCapture({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="proposalType">Type *</Label>
+                    <Label htmlFor="proposalType">{t("Type *")}</Label>
                     <select
                       id="proposalType"
                       required
@@ -720,15 +716,15 @@ export function UniversalAiCapture({
                           : "border-input bg-card"
                       }`}
                     >
-                      <option value="">Select type...</option>
-                      <option value="sale">Sale</option>
-                      <option value="expense">Expense</option>
+                      <option value="">{t("Select type...")}</option>
+                      <option value="sale">{t("Sale")}</option>
+                      <option value="expense">{t("Expense")}</option>
                     </select>
                   </div>
 
                   <div className="space-y-1.5">
                     <Label htmlFor="proposalAmount">
-                      Amount ({proposal.currency}) *
+                      {t("Amount ({currency}) *", { currency: proposal.currency })}
                     </Label>
                     <Input
                       id="proposalAmount"
@@ -736,7 +732,7 @@ export function UniversalAiCapture({
                       step="0.01"
                       min="0.01"
                       required
-                      placeholder="Enter exact amount"
+                      placeholder={t("Enter exact amount")}
                       value={proposal.amount}
                       onChange={(e) =>
                         setProposal({ ...proposal, amount: e.target.value })
@@ -752,7 +748,7 @@ export function UniversalAiCapture({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="proposalCategory">Category *</Label>
+                    <Label htmlFor="proposalCategory">{t("Category *")}</Label>
                     <select
                       id="proposalCategory"
                       required
@@ -767,17 +763,17 @@ export function UniversalAiCapture({
                           : "border-input bg-card"
                       }`}
                     >
-                      <option value="">Select category...</option>
+                      <option value="">{t("Select category...")}</option>
                       {categories.map((cat) => (
                         <option key={cat} value={cat}>
-                          {cat}
+                          {t(cat)}
                         </option>
                       ))}
                     </select>
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="proposalDate">Date *</Label>
+                    <Label htmlFor="proposalDate">{t("Date *")}</Label>
                     <Input
                       id="proposalDate"
                       type="date"
@@ -799,12 +795,12 @@ export function UniversalAiCapture({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="proposalDescription">Description *</Label>
+                  <Label htmlFor="proposalDescription">{t("Description *")}</Label>
                   <Input
                     id="proposalDescription"
                     type="text"
                     required
-                    placeholder="Short description of sale or expense"
+                    placeholder={t("Short description of sale or expense")}
                     value={proposal.description}
                     onChange={(e) =>
                       setProposal({ ...proposal, description: e.target.value })
@@ -822,7 +818,7 @@ export function UniversalAiCapture({
                     {saving ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        Saving...
+                        {t("Saving...")}
                       </>
                     ) : (
                       <>
@@ -848,7 +844,7 @@ export function UniversalAiCapture({
                     onClick={() => void handleCancelProposal()}
                   >
                     <X className="h-4 w-4" />
-                    Cancel
+                    {t("Cancel")}
                   </Button>
                 </div>
               </form>

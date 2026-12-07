@@ -6,8 +6,10 @@ import { checkBackendHealth } from "@/lib/api";
 import type { HealthResponse } from "@/types/database";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n";
 
 export function BackendHealthBadge() {
+  const { t, language } = useT();
   const isDev = process.env.NODE_ENV !== "production";
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -22,12 +24,12 @@ export function BackendHealthBadge() {
     } catch (err) {
       setHealth(null);
       setError(
-        err instanceof Error ? err.message : "Unable to reach FastAPI backend"
+        err instanceof Error ? err.message : t("Unable to reach FastAPI backend")
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     let active = true;
@@ -43,7 +45,7 @@ export function BackendHealthBadge() {
         if (active) {
           setHealth(null);
           setError(
-            err instanceof Error ? err.message : "Unable to reach FastAPI backend"
+            err instanceof Error ? err.message : t("Unable to reach FastAPI backend")
           );
         }
       } finally {
@@ -61,7 +63,7 @@ export function BackendHealthBadge() {
     return () => {
       active = false;
     };
-  }, [isDev]);
+  }, [isDev, language, t]);
 
   if (!isDev) {
     return null;
@@ -71,15 +73,18 @@ export function BackendHealthBadge() {
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
       <div className="flex items-center gap-2.5 text-sm">
         <Activity className="h-4 w-4 text-primary" />
-        <span className="font-medium text-foreground">Backend API:</span>
+        <span className="font-medium text-foreground">{t("Backend API:")}</span>
         {loading ? (
-          <Badge variant="neutral">Checking /health...</Badge>
+          <Badge variant="neutral">{t("Checking /health...")}</Badge>
         ) : health ? (
           <Badge variant="default">
-            Connected ({health.status} · {health.environment})
+            {t("Connected ({status} · {environment})", {
+              status: health.status,
+              environment: health.environment,
+            })}
           </Badge>
         ) : (
-          <Badge variant="destructive">Offline</Badge>
+          <Badge variant="destructive">{t("Offline")}</Badge>
         )}
         {error ? (
           <span className="text-xs text-destructive">{error}</span>
@@ -92,7 +97,7 @@ export function BackendHealthBadge() {
         disabled={loading}
       >
         <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-        Check
+        {t("Check")}
       </Button>
     </div>
   );

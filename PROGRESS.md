@@ -12,7 +12,7 @@
 
 - Current phase: Day 4 complete — Controlled Business Brain AI Assistant, verified insights, Lanka Mart demo dataset, and 2-minute demo script
 
-- Overall status: Days 1–4 feature-complete; ready for Day 5 end-to-end QA and deployment
+- Overall status: Core features complete; standalone desktop/mobile page parity completed; Day 5 QA and deployment remain
 
 
 
@@ -140,9 +140,9 @@
 
 ## 2. Current Task
 
-- Task: Day 4 (BizMate AI Assistant / Business Brain, Verified Business Insights, Lanka Mart Demo Data & 2-Minute Demo Script).
+- Task: Public header return-home navigation.
 
-- Status: Completed and verified (`pytest`, `tsc --noEmit`, `eslint`, `next build`). Feature development frozen for Day 5.
+- Status: Completed and verified (`frontend`: focused ESLint and TypeScript checks).
 
 - Owner: Team.
 
@@ -185,6 +185,18 @@
 - [x] Day 5 (Trilingual EN/SI/TA Switcher & Productivity Upgrades): Added English / Sinhala (සිංහල) / Tamil (தமிழ்) UI & Gemini AI language switcher (`frontend/lib/i18n.ts`, `LanguageSwitcher`), 1-click CSV Export on Transactions, Today & This Month pulse cards on Dashboard, and Confirm & Save All batch confirmation in AI Capture.
 
 - [x] Day 5 (Standalone Desktop & Mobile Apps): Built standalone Tauri v2 + Vite + React desktop app (`desktop/`) with launch AuthModal (no landing page), tray shortcuts, and full workspace; and Expo React Native mobile app (`mobile/`) with camera/gallery receipt capture, SecureStore auth, and `@bizmate/shared` integration.
+
+- [x] Standalone Desktop & Mobile Page Parity: Aligned dashboard, transactions, AI capture, assistant, and settings screens with the webapp’s page content and workflows. Added matching styled, name-only business selectors to web, desktop, and mobile, kept native mobile interactions, and excluded the landing page. Set mobile TypeScript module resolution to `bundler` for Expo/Metro and TypeScript 6 compatibility. Verified frontend production build/lint, desktop production build, and mobile TypeScript types.
+
+- [x] Trilingual UI Localization: Localized user-facing web, desktop, and mobile UI into English, Sinhala, and Tamil using the existing translation methods. Preserved backend-provided messages, AI-generated responses, and business/transaction data. Audited literal translation-key coverage, duplicate keys, and mixed-script dictionary values. Verified frontend lint/build, desktop production build, and mobile typecheck.
+
+- [x] Sticky Desktop Sidebar: Kept the web app sidebar pinned to the viewport while page content scrolls, preserving the existing mobile navigation behavior.
+
+- [x] Cross-App Navigation and Dashboard Responsiveness: Added theme-matched blurred navigation drawers to the web app, narrow desktop windows, and mobile app; retained the wide desktop sidebar and mobile tab bar. Styled chart scrollbars for desktop/web and themed the native mobile indicator; adjusted dashboard cards and navigation states for narrow layouts. Stabilized the landing header across languages and replaced login/register CTAs with a Dashboard action for signed-in users. Verified frontend lint/typecheck/build, desktop production build, and mobile typecheck.
+
+- [x] Download Page and Navigation/Footer Polish: Removed the installer setup note from Downloads, aligned web and desktop sidebars and mobile navigation active states, refined the public header, and kept the footer simple with improved spacing and link styling. Verified frontend ESLint/typecheck, desktop production build, and mobile typecheck.
+
+- [x] Public Header Return-Home Action: The public header shows Downloads on the landing page and Home on other public pages, returning visitors directly to the landing page; added Sinhala and Tamil labels. Verified frontend ESLint/typecheck.
 
 - [x] Project foundation implemented.
 
@@ -264,5 +276,5 @@
 
 
 
-Last updated: 2026-12-04
+Last updated: 2026-12-07
 

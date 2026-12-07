@@ -20,6 +20,7 @@ import {
 } from "@/lib/api";
 import { setActiveBusinessCookie } from "@/lib/active-business";
 import { BUSINESS_TYPES, SUPPORTED_CURRENCIES } from "@/lib/constants";
+import { useT } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
 import type { Business } from "@/types/database";
 import { Alert } from "@/components/ui/alert";
@@ -61,6 +62,7 @@ export function SettingsClient({
   initialFullName,
 }: SettingsClientProps) {
   const router = useRouter();
+  const { t } = useT();
   const initialType = resolveInitialTypeState(activeBusiness.business_type);
 
   // Active business form state
@@ -103,7 +105,7 @@ export function SettingsClient({
       data: { session },
     } = await supabase.auth.getSession();
     if (!session?.access_token) {
-      throw new Error("Your session expired. Please sign in again.");
+      throw new Error(t("Your session expired. Please sign in again."));
     }
     return session.access_token;
   }
@@ -118,11 +120,11 @@ export function SettingsClient({
       selectedType === CUSTOM_TYPE_VALUE ? customType.trim() : selectedType.trim();
 
     if (!trimmedName) {
-      setBusinessError("Business name cannot be blank.");
+      setBusinessError(t("Business name cannot be blank."));
       return;
     }
     if (!resolvedType) {
-      setBusinessError("Please enter a business type.");
+      setBusinessError(t("Please enter a business type."));
       return;
     }
 
@@ -134,11 +136,11 @@ export function SettingsClient({
         business_type: resolvedType,
         currency,
       });
-      setBusinessSuccess("Business settings saved.");
+      setBusinessSuccess(t("Business settings saved."));
       router.refresh();
     } catch (err) {
       setBusinessError(
-        err instanceof Error ? err.message : "Failed to update business settings."
+        err instanceof Error ? err.message : t("Failed to update business settings.")
       );
     } finally {
       setSavingBusiness(false);
@@ -152,7 +154,7 @@ export function SettingsClient({
 
     const trimmedFullName = fullName.trim();
     if (!trimmedFullName) {
-      setProfileError("Full name cannot be blank.");
+      setProfileError(t("Full name cannot be blank."));
       return;
     }
 
@@ -160,11 +162,11 @@ export function SettingsClient({
     try {
       const token = await getAccessToken();
       await updateMyProfile(token, { full_name: trimmedFullName });
-      setProfileSuccess("Owner profile updated.");
+      setProfileSuccess(t("Owner profile updated."));
       router.refresh();
     } catch (err) {
       setProfileError(
-        err instanceof Error ? err.message : "Failed to update owner profile."
+        err instanceof Error ? err.message : t("Failed to update owner profile.")
       );
     } finally {
       setSavingProfile(false);
@@ -182,11 +184,11 @@ export function SettingsClient({
         : newBusinessType.trim();
 
     if (!trimmedName) {
-      setCreateError("Please enter a business name.");
+      setCreateError(t("Please enter a business name."));
       return;
     }
     if (!resolvedType) {
-      setCreateError("Please enter a business type.");
+      setCreateError(t("Please enter a business type."));
       return;
     }
 
@@ -205,7 +207,7 @@ export function SettingsClient({
       router.refresh();
     } catch (err) {
       setCreateError(
-        err instanceof Error ? err.message : "Unable to create business."
+        err instanceof Error ? err.message : t("Unable to create business.")
       );
     } finally {
       setCreatingBusiness(false);
@@ -234,7 +236,7 @@ export function SettingsClient({
       router.refresh();
     } catch (err) {
       setDeleteError(
-        err instanceof Error ? err.message : "Unable to delete business."
+        err instanceof Error ? err.message : t("Unable to delete business.")
       );
     } finally {
       setDeletingBusiness(false);
@@ -249,10 +251,10 @@ export function SettingsClient({
           <CardHeader>
             <div className="flex items-center gap-2">
               <Building2 className="h-5 w-5 text-brand" />
-              <CardTitle>Active Business Details</CardTitle>
+              <CardTitle>{t("Active Business Details")}</CardTitle>
             </div>
             <CardDescription>
-              Customize your business name, category, and display currency.
+              {t("Customize your business name, category, and display currency.")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -261,7 +263,7 @@ export function SettingsClient({
               {businessSuccess ? <Alert variant="success">{businessSuccess}</Alert> : null}
 
               <div className="space-y-2">
-                <Label htmlFor="settingsBusinessName">Business Name</Label>
+                <Label htmlFor="settingsBusinessName">{t("Business Name")}</Label>
                 <Input
                   id="settingsBusinessName"
                   value={businessName}
@@ -272,7 +274,7 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="settingsBusinessType">Business Type</Label>
+                <Label htmlFor="settingsBusinessType">{t("Business Type")}</Label>
                 <select
                   id="settingsBusinessType"
                   value={selectedType}
@@ -281,21 +283,21 @@ export function SettingsClient({
                 >
                   {BUSINESS_TYPES.map((type) => (
                     <option key={type} value={type}>
-                      {type}
+                      {t(type)}
                     </option>
                   ))}
-                  <option value={CUSTOM_TYPE_VALUE}>Custom business type...</option>
+                  <option value={CUSTOM_TYPE_VALUE}>{t("Custom business type...")}</option>
                 </select>
               </div>
 
               {selectedType === CUSTOM_TYPE_VALUE ? (
                 <div className="space-y-2">
-                  <Label htmlFor="settingsCustomType">Custom Business Type</Label>
+                  <Label htmlFor="settingsCustomType">{t("Custom Business Type")}</Label>
                   <Input
                     id="settingsCustomType"
                     value={customType}
                     onChange={(e) => setCustomType(e.target.value)}
-                    placeholder="e.g., Bakery & Pastry Shop"
+                    placeholder={t("e.g., Bakery & Pastry Shop")}
                     maxLength={80}
                     required
                   />
@@ -303,7 +305,7 @@ export function SettingsClient({
               ) : null}
 
               <div className="space-y-2">
-                <Label htmlFor="settingsCurrency">Currency</Label>
+                <Label htmlFor="settingsCurrency">{t("Currency")}</Label>
                 <select
                   id="settingsCurrency"
                   value={currency}
@@ -312,7 +314,7 @@ export function SettingsClient({
                 >
                   {SUPPORTED_CURRENCIES.map((item) => (
                     <option key={item.code} value={item.code}>
-                      {item.label}
+                      {t(item.label)}
                     </option>
                   ))}
                   {!SUPPORTED_CURRENCIES.some((c) => c.code === currency) ? (
@@ -320,7 +322,7 @@ export function SettingsClient({
                   ) : null}
                 </select>
                 <p className="text-xs text-muted-foreground">
-                  Changing currency updates display labels without converting existing recorded amounts.
+                  {t("Changing currency updates display labels without converting existing recorded amounts.")}
                 </p>
               </div>
 
@@ -328,12 +330,12 @@ export function SettingsClient({
                 {savingBusiness ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Saving...
+                    {t("Saving...")}
                   </>
                 ) : (
                   <>
                     <Save className="h-4 w-4" />
-                    Save Business Settings
+                    {t("Save Business Settings")}
                   </>
                 )}
               </Button>
@@ -346,10 +348,10 @@ export function SettingsClient({
           <CardHeader>
             <div className="flex items-center gap-2">
               <User className="h-5 w-5 text-brand" />
-              <CardTitle>Owner Account</CardTitle>
+              <CardTitle>{t("Owner Account")}</CardTitle>
             </div>
             <CardDescription>
-              All businesses below are managed under your owner account.
+              {t("All businesses below are managed under your owner account.")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -358,19 +360,19 @@ export function SettingsClient({
               {profileSuccess ? <Alert variant="success">{profileSuccess}</Alert> : null}
 
               <div className="space-y-2">
-                <Label htmlFor="ownerFullName">Owner Full Name</Label>
+                <Label htmlFor="ownerFullName">{t("Owner Full Name")}</Label>
                 <Input
                   id="ownerFullName"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Kasun Perera"
+                  placeholder={t("Your full name")}
                   maxLength={120}
                   required
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="ownerEmail">Email Address</Label>
+                <Label htmlFor="ownerEmail">{t("Email Address")}</Label>
                 <Input id="ownerEmail" value={email} disabled />
               </div>
 
@@ -378,12 +380,12 @@ export function SettingsClient({
                 {savingProfile ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Updating...
+                    {t("Updating...")}
                   </>
                 ) : (
                   <>
                     <Save className="h-4 w-4" />
-                    Save Owner Name
+                    {t("Save Owner Name")}
                   </>
                 )}
               </Button>
@@ -396,9 +398,9 @@ export function SettingsClient({
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle>Your Businesses ({businesses.length})</CardTitle>
+            <CardTitle>{t("Your Businesses ({count})", { count: businesses.length })}</CardTitle>
             <CardDescription>
-              Switch between your businesses or add a new business under the same owner account.
+              {t("Switch between your businesses or add a new business under the same owner account.")}
             </CardDescription>
           </div>
           <Button
@@ -411,7 +413,7 @@ export function SettingsClient({
             }}
           >
             <Plus className="h-4 w-4" />
-            {showNewForm ? "Cancel" : "Add New Business"}
+            {showNewForm ? t("Cancel") : t("Add New Business")}
           </Button>
         </CardHeader>
 
@@ -422,25 +424,25 @@ export function SettingsClient({
               className="space-y-4 rounded-xl border border-primary/30 bg-accent/40 p-4"
             >
               <p className="text-sm font-semibold text-foreground">
-                Create a new business
+                {t("Create a new business")}
               </p>
               {createError ? <Alert variant="destructive">{createError}</Alert> : null}
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="newBizName">Business Name</Label>
+                  <Label htmlFor="newBizName">{t("Business Name")}</Label>
                   <Input
                     id="newBizName"
                     value={newBusinessName}
                     onChange={(e) => setNewBusinessName(e.target.value)}
-                    placeholder="e.g., Lanka Bakery"
+                    placeholder={t("e.g., Lanka Bakery")}
                     maxLength={120}
                     required
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="newBizType">Business Type</Label>
+                  <Label htmlFor="newBizType">{t("Business Type")}</Label>
                   <select
                     id="newBizType"
                     value={newBusinessType}
@@ -449,15 +451,15 @@ export function SettingsClient({
                   >
                     {BUSINESS_TYPES.map((type) => (
                       <option key={type} value={type}>
-                        {type}
+                        {t(type)}
                       </option>
                     ))}
-                    <option value={CUSTOM_TYPE_VALUE}>Custom business type...</option>
+                    <option value={CUSTOM_TYPE_VALUE}>{t("Custom business type...")}</option>
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="newBizCurrency">Currency</Label>
+                  <Label htmlFor="newBizCurrency">{t("Currency")}</Label>
                   <select
                     id="newBizCurrency"
                     value={newCurrency}
@@ -466,7 +468,7 @@ export function SettingsClient({
                   >
                     {SUPPORTED_CURRENCIES.map((item) => (
                       <option key={item.code} value={item.code}>
-                        {item.label}
+                        {t(item.label)}
                       </option>
                     ))}
                   </select>
@@ -475,12 +477,12 @@ export function SettingsClient({
 
               {newBusinessType === CUSTOM_TYPE_VALUE ? (
                 <div className="space-y-1.5">
-                  <Label htmlFor="newBizCustomType">Custom Business Type</Label>
+                  <Label htmlFor="newBizCustomType">{t("Custom Business Type")}</Label>
                   <Input
                     id="newBizCustomType"
                     value={newCustomType}
                     onChange={(e) => setNewCustomType(e.target.value)}
-                    placeholder="e.g., Spice Wholesale"
+                    placeholder={t("e.g., Spice Wholesale")}
                     maxLength={80}
                     required
                   />
@@ -491,10 +493,10 @@ export function SettingsClient({
                 {creatingBusiness ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Creating...
+                    {t("Creating...")}
                   </>
                 ) : (
-                  "Create & Switch to Business"
+                  t("Create & Switch to Business")
                 )}
               </Button>
             </form>
@@ -514,15 +516,15 @@ export function SettingsClient({
                         {biz.business_name}
                       </span>
                       <Badge variant="neutral">{biz.currency}</Badge>
-                      {isActive ? <Badge variant="default">Active</Badge> : null}
+                      {isActive ? <Badge variant="default">{t("Active")}</Badge> : null}
                     </div>
-                    <p className="text-xs text-muted-foreground">{biz.business_type}</p>
+                    <p className="text-xs text-muted-foreground">{t(biz.business_type)}</p>
                   </div>
 
                   {isActive ? (
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-brand">
                       <Check className="h-4 w-4" />
-                      Selected
+                      {t("Selected")}
                     </span>
                   ) : (
                     <Button
@@ -531,7 +533,7 @@ export function SettingsClient({
                       size="sm"
                       onClick={() => handleSwitchBusiness(biz.id)}
                     >
-                      Switch
+                      {t("Switch")}
                     </Button>
                   )}
                 </div>
@@ -546,10 +548,10 @@ export function SettingsClient({
         <CardHeader>
           <div className="flex items-center gap-2 text-destructive">
             <AlertTriangle className="h-5 w-5" />
-            <CardTitle className="text-destructive">Danger Zone</CardTitle>
+            <CardTitle className="text-destructive">{t("Danger Zone")}</CardTitle>
           </div>
           <CardDescription>
-            Permanently delete the active business and all of its transactions and receipts.
+            {t("Permanently delete the active business and all of its transactions and receipts.")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -557,14 +559,16 @@ export function SettingsClient({
 
           {!canDeleteBusiness ? (
             <p className="text-sm text-muted-foreground">
-              You must keep at least one business on your account. Add another business before
-              deleting <span className="font-medium">{activeBusiness.business_name}</span>.
+              {t("You must keep at least one business on your account. Add another business before deleting {business}.", {
+                business: activeBusiness.business_name,
+              })}
             </p>
           ) : !showDeleteConfirm ? (
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="text-sm text-muted-foreground">
-                Delete <span className="font-semibold text-foreground">{activeBusiness.business_name}</span>{" "}
-                permanently. This action cannot be undone.
+                {t("Delete {business} permanently. This action cannot be undone.", {
+                  business: activeBusiness.business_name,
+                })}
               </p>
               <Button
                 type="button"
@@ -576,18 +580,18 @@ export function SettingsClient({
                 }}
               >
                 <Trash2 className="h-4 w-4" />
-                Delete business
+                {t("Delete business")}
               </Button>
             </div>
           ) : (
             <div className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/50 p-4">
               <p className="text-sm text-destructive">
-                To confirm deletion of{" "}
-                <span className="font-semibold">{activeBusiness.business_name}</span> and all its
-                financial records, type its exact name below:
+                {t("To confirm deletion of {business} and all its financial records, type its exact name below:", {
+                  business: activeBusiness.business_name,
+                })}
               </p>
               <Input
-                aria-label="Confirm business name for deletion"
+                aria-label={t("Confirm business name for deletion")}
                 placeholder={activeBusiness.business_name}
                 value={deleteConfirmText}
                 onChange={(e) => setDeleteConfirmText(e.target.value)}
@@ -602,12 +606,12 @@ export function SettingsClient({
                   {deletingBusiness ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Deleting...
+                      {t("Deleting...")}
                     </>
                   ) : (
                     <>
                       <Trash2 className="h-4 w-4" />
-                      Permanently delete business
+                      {t("Permanently delete business")}
                     </>
                   )}
                 </Button>
@@ -620,7 +624,7 @@ export function SettingsClient({
                     setDeleteConfirmText("");
                   }}
                 >
-                  Cancel
+                  {t("Cancel")}
                 </Button>
               </div>
             </div>

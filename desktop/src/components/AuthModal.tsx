@@ -3,7 +3,7 @@ import { ArrowRight, KeyRound, Loader2, Mail, Moon, Sun } from "lucide-react";
 import type { AppLanguage } from "@bizmate/shared";
 import { api } from "@/lib/api";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
-import type { ThemeMode } from "@/lib/preferences";
+import { translateDesktopText, type ThemeMode } from "@/lib/preferences";
 
 interface AuthModalProps {
   theme: ThemeMode;
@@ -20,6 +20,8 @@ export function AuthModal({
   onChangeLanguage,
   onAuthenticated,
 }: AuthModalProps) {
+  const t = (source: string, values?: Readonly<Record<string, string | number>>) =>
+    translateDesktopText(language, source, values);
   const [mode, setMode] = React.useState<"login" | "register" | "forgot">("login");
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
@@ -35,7 +37,7 @@ export function AuthModal({
     setError(null);
     setNotice(null);
     if (!isSupabaseConfigured) {
-      setError("Desktop environment variables are not configured in desktop/.env.");
+      setError(t("Desktop environment variables are not configured in desktop/.env."));
       return;
     }
     setLoading(true);
@@ -54,7 +56,7 @@ export function AuthModal({
       }
       onAuthenticated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to sign in.");
+      setError(err instanceof Error ? err.message : t("Unable to sign in."));
     } finally {
       setLoading(false);
     }
@@ -65,11 +67,11 @@ export function AuthModal({
     setError(null);
     setNotice(null);
     if (!isSupabaseConfigured) {
-      setError("Desktop environment variables are not configured in desktop/.env.");
+      setError(t("Desktop environment variables are not configured in desktop/.env."));
       return;
     }
     if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+      setError(t("Password must be at least 6 characters."));
       return;
     }
     setLoading(true);
@@ -82,7 +84,7 @@ export function AuthModal({
       });
       if (res.verification_required) {
         setPendingVerifyEmail(normalized);
-        setNotice(res.message || "Verification email sent. Check your inbox.");
+        setNotice(res.message || t("Verification email sent. Check your inbox."));
         return;
       }
       const supabase = getSupabaseClient();
@@ -96,7 +98,7 @@ export function AuthModal({
       }
       onAuthenticated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to register.");
+      setError(err instanceof Error ? err.message : t("Unable to register."));
     } finally {
       setLoading(false);
     }
@@ -108,7 +110,7 @@ export function AuthModal({
     setNotice(null);
     const normalized = email.trim().toLowerCase();
     if (!normalized) {
-      setError("Please enter your email address.");
+      setError(t("Please enter your email address."));
       return;
     }
     setLoading(true);
@@ -116,7 +118,7 @@ export function AuthModal({
       const res = await api.requestPasswordReset(normalized);
       setNotice(res.message);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to send reset email.");
+      setError(err instanceof Error ? err.message : t("Unable to send reset email."));
     } finally {
       setLoading(false);
     }
@@ -130,7 +132,7 @@ export function AuthModal({
       const res = await api.resendVerificationEmail(pendingVerifyEmail);
       setNotice(res.message);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to resend verification email.");
+      setError(err instanceof Error ? err.message : t("Unable to resend verification email."));
     } finally {
       setResending(false);
     }
@@ -144,7 +146,7 @@ export function AuthModal({
       />
 
       <div className="absolute right-4 top-4 z-10 flex items-center gap-2">
-        <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+        <div role="group" aria-label={t("Select language")} className="inline-flex items-center gap-1 rounded-xl border border-border bg-card p-1">
           {(
             [
               { code: "en", label: "EN" },
@@ -169,7 +171,7 @@ export function AuthModal({
         <button
           type="button"
           onClick={onToggleTheme}
-          aria-label="Toggle theme"
+          aria-label={t("Toggle theme")}
           className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-card text-foreground hover:bg-secondary"
         >
           {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -193,10 +195,10 @@ export function AuthModal({
           />
           <div>
             <h1 id="desktop-auth-title" className="text-lg font-bold text-foreground">
-              BizMate AI Desktop
+              {t("BizMate AI Desktop")}
             </h1>
             <p className="text-xs text-muted-foreground">
-              Smart business record-keeping
+              {t("Smart business record-keeping")}
             </p>
           </div>
         </div>
@@ -216,7 +218,7 @@ export function AuthModal({
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              Sign in
+              {t("Sign in")}
             </button>
             <button
               type="button"
@@ -231,14 +233,14 @@ export function AuthModal({
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              Create account
+              {t("Create account")}
             </button>
           </div>
         ) : (
           <div className="mb-4 flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
               <KeyRound className="h-4 w-4 text-brand" />
-              Reset your password
+              {t("Reset your password")}
             </span>
             <button
               type="button"
@@ -249,7 +251,7 @@ export function AuthModal({
               }}
               className="cursor-pointer text-xs font-medium text-brand hover:underline"
             >
-              Back to sign in
+              {t("Back to sign in")}
             </button>
           </div>
         )}
@@ -274,7 +276,7 @@ export function AuthModal({
             className="mb-4 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-input bg-card text-xs font-semibold text-foreground hover:bg-secondary disabled:opacity-50"
           >
             <Mail className="h-4 w-4" />
-            {resending ? "Sending..." : "Resend verification email"}
+            {resending ? t("Sending...") : t("Resend verification email")}
           </button>
         ) : null}
 
@@ -289,7 +291,7 @@ export function AuthModal({
           {mode === "register" ? (
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-foreground" htmlFor="deskFullName">
-                Full name
+                {t("Full name")}
               </label>
               <input
                 id="deskFullName"
@@ -305,7 +307,7 @@ export function AuthModal({
 
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-foreground" htmlFor="deskEmail">
-              Email address
+              {t("Email address")}
             </label>
             <input
               id="deskEmail"
@@ -322,7 +324,7 @@ export function AuthModal({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-foreground" htmlFor="deskPass">
-                  Password
+                  {t("Password")}
                 </label>
                 {mode === "login" ? (
                   <button
@@ -334,7 +336,7 @@ export function AuthModal({
                     }}
                     className="cursor-pointer text-xs font-medium text-brand hover:underline"
                   >
-                    Forgot password?
+                    {t("Forgot password?")}
                   </button>
                 ) : null}
               </div>
@@ -359,15 +361,15 @@ export function AuthModal({
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Please wait...
+                {t("Please wait...")}
               </>
             ) : (
               <>
                 {mode === "login"
-                  ? "Sign in"
+                  ? t("Sign in")
                   : mode === "register"
-                    ? "Create account"
-                    : "Send reset link"}
+                    ? t("Create account")
+                    : t("Send reset link")}
                 <ArrowRight className="h-4 w-4" />
               </>
             )}

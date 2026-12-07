@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import type { AppLanguage } from "@bizmate/shared";
 import { api } from "../lib/api";
+import { translateMobileText } from "../lib/i18n";
 import { getSupabaseClient, isSupabaseConfigured } from "../lib/supabase";
 import type { MobilePalette } from "../lib/theme";
 
@@ -27,6 +28,8 @@ export function AuthScreen({
   onChangeLanguage: (lang: AppLanguage) => void;
   onAuthenticated: () => void;
 }) {
+  const t = (source: string, values?: Readonly<Record<string, string | number>>) =>
+    translateMobileText(language, source, values);
   const [mode, setMode] = React.useState<"login" | "register" | "forgot">("login");
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
@@ -39,12 +42,12 @@ export function AuthScreen({
     setError(null);
     setNotice(null);
     if (!isSupabaseConfigured) {
-      setError("Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in mobile/.env.");
+      setError(t("Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in mobile/.env."));
       return;
     }
     const normalized = email.trim().toLowerCase();
     if (!normalized) {
-      setError("Please enter your email address.");
+      setError(t("Please enter your email address."));
       return;
     }
     setLoading(true);
@@ -57,7 +60,7 @@ export function AuthScreen({
       }
       if (mode === "register") {
         if (password.length < 6) {
-          setError("Password must be at least 6 characters.");
+          setError(t("Password must be at least 6 characters."));
           return;
         }
         const res = await api.registerAccount({
@@ -67,7 +70,7 @@ export function AuthScreen({
           redirect_url: "bizmate://auth/confirm",
         });
         if (res.verification_required) {
-          setNotice(res.message || "Verification email sent. Check your inbox.");
+          setNotice(res.message || t("Verification email sent. Check your inbox."));
           return;
         }
       }
@@ -81,7 +84,7 @@ export function AuthScreen({
       }
       onAuthenticated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication failed.");
+      setError(err instanceof Error ? err.message : t("Authentication failed."));
     } finally {
       setLoading(false);
     }
@@ -99,7 +102,7 @@ export function AuthScreen({
             <View style={{ flex: 1 }}>
               <Text style={[styles.title, { color: palette.text }]}>BizMate AI</Text>
               <Text style={[styles.sub, { color: palette.muted }]}>
-                Smart business record-keeping
+                {t("Smart business record-keeping")}
               </Text>
             </View>
           </View>
@@ -130,7 +133,7 @@ export function AuthScreen({
                 }}
                 style={[styles.tab, mode === "login" && { backgroundColor: palette.card }]}
               >
-                <Text style={{ color: palette.text, fontWeight: "600", fontSize: 13 }}>Sign in</Text>
+                <Text style={{ color: palette.text, fontWeight: "600", fontSize: 13 }}>{t("Sign in")}</Text>
               </Pressable>
               <Pressable
                 onPress={() => {
@@ -140,14 +143,14 @@ export function AuthScreen({
                 style={[styles.tab, mode === "register" && { backgroundColor: palette.card }]}
               >
                 <Text style={{ color: palette.text, fontWeight: "600", fontSize: 13 }}>
-                  Create account
+                  {t("Create account")}
                 </Text>
               </Pressable>
             </View>
           ) : (
             <Pressable onPress={() => setMode("login")} style={{ marginBottom: 12 }}>
               <Text style={{ color: palette.primary, fontWeight: "600", fontSize: 13 }}>
-                ← Back to sign in
+                {t("← Back to sign in")}
               </Text>
             </Pressable>
           )}
@@ -166,7 +169,7 @@ export function AuthScreen({
 
           {mode === "register" ? (
             <TextInput
-              placeholder="Full name"
+              placeholder={t("Full name")}
               placeholderTextColor={palette.muted}
               value={fullName}
               onChangeText={setFullName}
@@ -175,7 +178,7 @@ export function AuthScreen({
           ) : null}
 
           <TextInput
-            placeholder="Email address"
+            placeholder={t("Email address")}
             placeholderTextColor={palette.muted}
             keyboardType="email-address"
             autoCapitalize="none"
@@ -187,7 +190,7 @@ export function AuthScreen({
           {mode !== "forgot" ? (
             <>
               <TextInput
-                placeholder="Password"
+                placeholder={t("Password")}
                 placeholderTextColor={palette.muted}
                 secureTextEntry
                 value={password}
@@ -197,7 +200,7 @@ export function AuthScreen({
               {mode === "login" ? (
                 <Pressable onPress={() => setMode("forgot")} style={{ alignSelf: "flex-end", marginBottom: 12 }}>
                   <Text style={{ color: palette.primary, fontSize: 12, fontWeight: "600" }}>
-                    Forgot password?
+                    {t("Forgot password?")}
                   </Text>
                 </Pressable>
               ) : null}
@@ -214,10 +217,10 @@ export function AuthScreen({
             ) : (
               <Text style={{ color: palette.primaryText, fontWeight: "700", fontSize: 15 }}>
                 {mode === "login"
-                  ? "Sign in"
+                  ? t("Sign in")
                   : mode === "register"
-                    ? "Create account"
-                    : "Send reset link"}
+                    ? t("Create account")
+                    : t("Send reset link")}
               </Text>
             )}
           </Pressable>

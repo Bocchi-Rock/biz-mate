@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { requireUserAndBusiness } from "@/lib/business";
 import { DashboardClient } from "@/components/dashboard/dashboard-client";
+import { LocalizedPageHeader, LocalizedText } from "@/components/shared/localized-page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -10,31 +11,26 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+      <LocalizedPageHeader
+        title={business.business_name}
+        translateTitle={false}
+        description="Financial overview in {currency} from your confirmed business records."
+        values={{ currency: business.currency }}
+        badge={<Badge variant="neutral"><LocalizedText source={business.business_type} /></Badge>}
+        action={
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              {business.business_name}
-            </h1>
-            <Badge variant="neutral">{business.business_type}</Badge>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Financial overview in {business.currency} from your confirmed business records.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
           <Link href="/capture">
             <Button>
               <Sparkles className="h-4 w-4" />
-              AI Capture
+              <LocalizedText source="AI Capture" />
             </Button>
           </Link>
           <Link href="/transactions">
-            <Button variant="outline">Manage transactions</Button>
+            <Button variant="outline"><LocalizedText source="Manage transactions" /></Button>
           </Link>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       <DashboardClient
         key={business.id}

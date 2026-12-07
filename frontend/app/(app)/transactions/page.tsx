@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { requireUserAndBusiness } from "@/lib/business";
 import { TransactionsClient } from "@/components/transactions/transactions-client";
+import { LocalizedPageHeader, LocalizedText } from "@/components/shared/localized-page-header";
 import { Button } from "@/components/ui/button";
 
 export default async function TransactionsPage() {
@@ -9,23 +10,19 @@ export default async function TransactionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Transactions
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Confirmed sales and expenses for {business.business_name} ({business.currency}).
-          </p>
-        </div>
-
-        <Link href="/capture">
-          <Button variant="outline">
-            <Sparkles className="h-4 w-4 text-brand" />
-            AI Capture
-          </Button>
-        </Link>
-      </div>
+      <LocalizedPageHeader
+        title="Transactions"
+        description="Confirmed sales and expenses for {business} ({currency})."
+        values={{ business: business.business_name, currency: business.currency }}
+        action={
+          <Link href="/capture">
+            <Button variant="outline">
+              <Sparkles className="h-4 w-4 text-brand" />
+              <LocalizedText source="AI Capture" />
+            </Button>
+          </Link>
+        }
+      />
 
       <TransactionsClient
         key={business.id}

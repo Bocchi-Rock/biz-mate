@@ -1,92 +1,168 @@
 import * as React from "react";
-import { Download, FileText, Loader2, Plus, Trash2 } from "lucide-react";
+import {
+  Check,
+  Download,
+  FileText,
+  Filter,
+  Loader2,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import {
   EXPENSE_CATEGORIES,
   SALE_CATEGORIES,
+  type AppLanguage,
   type Transaction,
   type TransactionType,
 } from "@bizmate/shared";
 import { api, formatMoney } from "@/lib/api";
+import { translateDesktopText } from "@/lib/preferences";
+
+interface FormState {
+  transaction_type: TransactionType;
+  amount: string;
+  category: string;
+  transaction_date: string;
+  description: string;
+}
 
 export function TransactionsTab({
   businessId,
   currency,
   token,
+  language,
   exportLabel,
 }: {
   businessId: string;
   currency: string;
   token: string;
+  language: AppLanguage;
   exportLabel: string;
 }) {
+  const t = (source: string, values?: Readonly<Record<string, string | number>>) =>
+    translateDesktopText(language, source, values);
+  const [today] = React.useState(() => new Date().toISOString().slice(0, 10));
   const [rows, setRows] = React.useState<Transaction[]>([]);
   const [docMap, setDocMap] = React.useState<Record<string, string>>({});
   const [typeFilter, setTypeFilter] = React.useState<TransactionType | "">("");
+  const [startDate, setStartDate] = React.useState("");
+  const [endDate, setEndDate] = React.useState("");
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const [showAdd, setShowAdd] = React.useState(false);
-
-  const [txType, setTxType] = React.useState<TransactionType>("sale");
-  const [amount, setAmount] = React.useState("");
-  const [category, setCategory] = React.useState<string>(SALE_CATEGORIES[0]);
-  const [txDate, setTxDate] = React.useState(() => new Date().toISOString().slice(0, 10));
-  const [description, setDescription] = React.useState("");
-  const [saving, setSaving] = React.useState(false);
+  const [success, setSuccess] = React.useState<string | null>(null);
+  const [showForm, setShowForm] = React.useState(false);
+  const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [deletingId, setDeletingId] = React.useState<string | null>(null);
+  const [form, setForm] = React.useState<FormState>({
+    transaction_type: "sale",
+    amount: "",
+    category: SALE_CATEGORIES[0],
+    transaction_date: today,
+    description: "",
+  });
 
   const load = React.useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [txs, docs] = await Promise.all([
-        api.listTransactions(businessId, token, { transaction_type: typeFilter }),
+      const [transactions, docs] = await Promise.all([
+        api.listTransactions(businessId, token, {
+          transaction_type: typeFilter,
+          start_date: startDate || undefined,
+          end_date: endDate || undefined,
+        }),
         api.listDocuments(businessId, token).catch(() => []),
       ]);
       const map: Record<string, string> = {};
-      for (const d of docs) {
-        if (d.transaction_id) map[d.transaction_id] = d.id;
+      for (const doc of docs) {
+        if (doc.transaction_id) map[doc.transaction_id] = doc.id;
       }
-      setRows(txs);
+      setRows(transactions);
       setDocMap(map);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load transactions.");
+      setError(err instanceof Error ? err.message : t("Failed to load transactions."));
     } finally {
       setLoading(false);
     }
-  }, [businessId, token, typeFilter]);
+  }, [businessId, endDate, language, startDate, token, typeFilter]);
 
   React.useEffect(() => {
     void load();
   }, [load]);
 
-  async function handleCreate(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
+  function openNewForm(type: TransactionType) {
+    setEditingId(null);
+    setForm({
+      transaction_type: type,
+      amount: "",
+      category: type === "sale" ? SALE_CATEGORIES[0] : EXPENSE_CATEGORIES[0],
+      transaction_date: today,
+      description: "",
+    });
+    setShowForm(true);
     setError(null);
+    setSuccess(null);
+  }
+
+  function openEditForm(transaction: Transaction) {
+    setEditingId(transaction.id);
+    setForm({
+      transaction_type: transaction.transaction_type,
+      amount: transaction.amount,
+      category: transaction.category,
+      transaction_date: transaction.transaction_date,
+      description: transaction.description,
+    });
+    setShowForm(true);
+    setError(null);
+    setSuccess(null);
+  }
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setSuccess(null);
+    setSubmitting(true);
     try {
-      await api.createTransaction(businessId, token, {
-        transaction_type: txType,
-        amount: amount.trim(),
-        category,
-        transaction_date: txDate,
-        description: description.trim(),
-      });
-      setAmount("");
-      setDescription("");
-      setShowAdd(false);
+      const payload = {
+        transaction_type: form.transaction_type,
+        amount: form.amount.trim(),
+        category: form.category,
+        transaction_date: form.transaction_date,
+        description: form.description.trim(),
+      };
+      if (editingId) {
+        await api.updateTransaction(editingId, token, payload);
+        setSuccess(t("Transaction updated."));
+      } else {
+        await api.createTransaction(businessId, token, payload);
+        setSuccess(t("Transaction saved."));
+      }
+      setShowForm(false);
+      setEditingId(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save transaction.");
+      setError(err instanceof Error ? err.message : t("Unable to save transaction."));
     } finally {
-      setSaving(false);
+      setSubmitting(false);
     }
   }
 
   async function handleDelete(id: string) {
+    setError(null);
+    setSuccess(null);
+    setDeletingId(id);
     try {
       await api.deleteTransaction(id, token);
+      setSuccess(t("Transaction deleted."));
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete transaction.");
+      setError(err instanceof Error ? err.message : t("Unable to delete transaction."));
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -95,196 +171,293 @@ export function TransactionsTab({
       const res = await api.getDocumentSignedUrl(businessId, token, docId);
       window.open(res.signed_url, "_blank", "noopener,noreferrer");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to open receipt.");
+      setError(err instanceof Error ? err.message : t("Unable to open linked receipt."));
     }
   }
 
   function handleExportCsv() {
-    const esc = (v: string) => `"${v.replaceAll('"', '""')}"`;
-    const header = ["Date", "Type", "Category", "Description", "Amount", "Currency"].join(",");
-    const body = rows.map((r) =>
+    const escapeCsv = (value: string) => `"${value.replaceAll('"', '""')}"`;
+    const header = ["Date", "Type", "Category", "Description", "Amount", "Currency"]
+      .map((label) => t(label))
+      .join(",");
+    const body = rows.map((row) =>
       [
-        esc(r.transaction_date),
-        esc(r.transaction_type),
-        esc(r.category),
-        esc(r.description),
-        esc(r.amount),
-        esc(currency),
-      ].join(",")
+        row.transaction_date,
+        row.transaction_type,
+        row.category,
+        row.description,
+        row.amount,
+        currency,
+      ].map(escapeCsv).join(",")
     );
     const blob = new Blob([[header, ...body].join("\r\n")], {
       type: "text/csv;charset=utf-8;",
     });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `bizmate-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `bizmate-transactions-${today}.csv`;
+    anchor.click();
     URL.revokeObjectURL(url);
   }
 
-  const categories = txType === "sale" ? SALE_CATEGORIES : EXPENSE_CATEGORIES;
+  const categories =
+    form.transaction_type === "sale" ? SALE_CATEGORIES : EXPENSE_CATEGORIES;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setShowAdd((p) => !p)}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+            onClick={() => openNewForm("sale")}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground"
           >
-            <Plus className="h-4 w-4" />
-            Add transaction
+            <Plus className="h-4 w-4" /> {t("Add Sale")}
+          </button>
+          <button
+            type="button"
+            onClick={() => openNewForm("expense")}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-input bg-card px-3.5 text-xs font-semibold"
+          >
+            <Plus className="h-4 w-4" /> {t("Add Expense")}
           </button>
           <button
             type="button"
             disabled={rows.length === 0}
             onClick={handleExportCsv}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-input bg-card px-3.5 text-xs font-semibold text-foreground hover:bg-secondary disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-input bg-card px-3.5 text-xs font-semibold disabled:opacity-50"
           >
-            <Download className="h-4 w-4" />
-            {exportLabel}
+            <Download className="h-4 w-4" /> {exportLabel}
           </button>
         </div>
-
-        <select
-          aria-label="Filter by type"
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as TransactionType | "")}
-          className="h-9 rounded-xl border border-input bg-card px-3 text-xs text-foreground"
-        >
-          <option value="">All types</option>
-          <option value="sale">Sales</option>
-          <option value="expense">Expenses</option>
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Filter className="h-3.5 w-3.5" /> {t("Filter:")}
+          </span>
+          <select
+            aria-label={t("Filter by transaction type")}
+            value={typeFilter}
+            onChange={(event) => setTypeFilter(event.target.value as TransactionType | "")}
+            className="h-9 rounded-lg border border-input bg-card px-2.5 text-xs"
+          >
+            <option value="">{t("All types")}</option>
+            <option value="sale">{t("Sales")}</option>
+            <option value="expense">{t("Expenses")}</option>
+          </select>
+          <input
+            aria-label={t("Start date")}
+            type="date"
+            value={startDate}
+            onChange={(event) => setStartDate(event.target.value)}
+            className="h-9 rounded-lg border border-input bg-card px-2.5 text-xs"
+          />
+          <input
+            aria-label={t("End date")}
+            type="date"
+            value={endDate}
+            onChange={(event) => setEndDate(event.target.value)}
+            className="h-9 rounded-lg border border-input bg-card px-2.5 text-xs"
+          />
+          {typeFilter || startDate || endDate ? (
+            <button
+              type="button"
+              onClick={() => {
+                setTypeFilter("");
+                setStartDate("");
+                setEndDate("");
+              }}
+              className="h-8 rounded-lg px-2 text-xs font-semibold text-muted-foreground hover:bg-secondary"
+            >
+              {t("Clear")}
+            </button>
+          ) : null}
+        </div>
       </div>
 
+      {success ? (
+        <div className="rounded-xl border border-primary/30 bg-accent px-4 py-3 text-xs font-medium text-accent-foreground">
+          {success}
+        </div>
+      ) : null}
       {error ? (
         <div className="rounded-xl border border-destructive/35 bg-destructive/10 px-4 py-3 text-xs text-destructive">
           {error}
+          <button type="button" onClick={() => void load()} className="ml-3 underline">{t("Retry")}</button>
         </div>
       ) : null}
 
-      {showAdd ? (
-        <form
-          onSubmit={(e) => void handleCreate(e)}
-          className="grid gap-3 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2"
-        >
-          <select
-            value={txType}
-            onChange={(e) => {
-              const next = e.target.value as TransactionType;
-              setTxType(next);
-              setCategory(next === "sale" ? SALE_CATEGORIES[0] : EXPENSE_CATEGORIES[0]);
-            }}
-            className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
-          >
-            <option value="sale">Sale</option>
-            <option value="expense">Expense</option>
-          </select>
-          <input
-            type="number"
-            step="0.01"
-            min="0.01"
-            required
-            placeholder={`Amount (${currency})`}
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
-          />
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
-          >
-            {categories.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <input
-            type="date"
-            required
-            value={txDate}
-            onChange={(e) => setTxDate(e.target.value)}
-            className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
-          />
-          <input
-            type="text"
-            required
-            placeholder="Description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="h-10 rounded-xl border border-input bg-card px-3 text-sm sm:col-span-2"
-          />
-          <button
-            type="submit"
-            disabled={saving}
-            className="h-10 cursor-pointer rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground sm:col-span-2"
-          >
-            {saving ? "Saving..." : "Save transaction"}
-          </button>
+      {showForm ? (
+        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div>
+            <h2 className="text-base font-bold">{editingId ? t("Edit Transaction") : t("New Transaction")}</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{t("All amounts are recorded in {currency}.", { currency })}</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="space-y-1.5 text-xs font-semibold">
+              {t("Type")}
+              <select
+                value={form.transaction_type}
+                onChange={(event) => {
+                  const nextType = event.target.value as TransactionType;
+                  setForm({
+                    ...form,
+                    transaction_type: nextType,
+                    category: nextType === "sale" ? SALE_CATEGORIES[0] : EXPENSE_CATEGORIES[0],
+                  });
+                }}
+                className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm font-normal"
+              >
+                <option value="sale">{t("Sale")}</option>
+                <option value="expense">{t("Expense")}</option>
+              </select>
+            </label>
+            <label className="space-y-1.5 text-xs font-semibold">
+              {t("Amount ({currency})", { currency })}
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                required
+                value={form.amount}
+                onChange={(event) => setForm({ ...form, amount: event.target.value })}
+                className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm font-normal"
+              />
+            </label>
+            <label className="space-y-1.5 text-xs font-semibold">
+              {t("Category")}
+              <select
+                value={form.category}
+                onChange={(event) => setForm({ ...form, category: event.target.value })}
+                className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm font-normal"
+              >
+                {categories.map((category) => <option key={category}>{t(category)}</option>)}
+              </select>
+            </label>
+            <label className="space-y-1.5 text-xs font-semibold">
+              {t("Date")}
+              <input
+                type="date"
+                required
+                value={form.transaction_date}
+                onChange={(event) => setForm({ ...form, transaction_date: event.target.value })}
+                className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm font-normal"
+              />
+            </label>
+          </div>
+          <label className="block space-y-1.5 text-xs font-semibold">
+            {t("Description")}
+            <input
+              required
+              value={form.description}
+              onChange={(event) => setForm({ ...form, description: event.target.value })}
+              placeholder={t("e.g., Morning retail grocery sales")}
+              className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm font-normal"
+            />
+          </label>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+              {submitting ? t("Saving...") : editingId ? t("Update transaction") : t("Save transaction")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowForm(false);
+                setEditingId(null);
+              }}
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-input px-4 text-xs font-semibold"
+            >
+              <X className="h-4 w-4" /> {t("Cancel")}
+            </button>
+          </div>
         </form>
       ) : null}
 
-      <div className="rounded-2xl border border-border bg-card shadow-sm">
+      <section className="rounded-2xl border border-border bg-card shadow-sm">
+        <div className="border-b border-border px-5 py-4">
+          <h2 className="text-base font-bold">{t("Ledger Records")}</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t("{count} confirmed record{plural}", { count: rows.length, plural: rows.length === 1 ? "" : "s" })}
+          </p>
+        </div>
         {loading ? (
           <div className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin text-brand" />
-            Loading transactions...
+            <Loader2 className="h-4 w-4 animate-spin text-brand" /> {t("Loading confirmed transactions...")}
           </div>
         ) : rows.length === 0 ? (
           <p className="p-10 text-center text-sm text-muted-foreground">
-            No transactions found.
+            {t("No matching transactions found. Add a sale or expense above, or clear active filters.")}
           </p>
         ) : (
-          <div className="divide-y divide-border">
-            {rows.map((tx) => (
-              <div
-                key={tx.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm"
-              >
-                <div className="min-w-0">
-                  <p className="font-medium text-foreground">{tx.description}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {tx.transaction_date} · {tx.category} · {tx.transaction_type}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`font-mono font-semibold ${
-                      tx.transaction_type === "sale" ? "text-brand" : "text-foreground"
-                    }`}
-                  >
-                    {tx.transaction_type === "sale" ? "+" : "-"}
-                    {formatMoney(tx.amount, currency)}
-                  </span>
-                  {docMap[tx.id] ? (
-                    <button
-                      type="button"
-                      title="View receipt"
-                      onClick={() => void handleViewReceipt(docMap[tx.id])}
-                      className="cursor-pointer rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
-                    >
-                      <FileText className="h-4 w-4" />
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    title="Delete"
-                    onClick={() => void handleDelete(tx.id)}
-                    className="cursor-pointer rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-border text-xs uppercase text-muted-foreground">
+                  <th className="px-5 py-3 font-medium">{t("Date")}</th>
+                  <th className="px-3 py-3 font-medium">{t("Type")}</th>
+                  <th className="px-3 py-3 font-medium">{t("Category")}</th>
+                  <th className="px-3 py-3 font-medium">{t("Description")}</th>
+                  <th className="px-3 py-3 text-right font-medium">{t("Amount")}</th>
+                  <th className="px-5 py-3 text-right font-medium">{t("Actions")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {rows.map((transaction) => (
+                  <tr key={transaction.id} className="hover:bg-muted/70">
+                    <td className="whitespace-nowrap px-5 py-3 text-muted-foreground">{transaction.transaction_date}</td>
+                    <td className="px-3 py-3">
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${transaction.transaction_type === "sale" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>
+                        {t(transaction.transaction_type === "sale" ? "Sale" : "Expense")}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3 text-foreground/85">{t(transaction.category)}</td>
+                    <td className="px-3 py-3 text-foreground">{transaction.description}</td>
+                    <td className={`whitespace-nowrap px-3 py-3 text-right font-mono font-medium ${transaction.transaction_type === "sale" ? "text-brand" : "text-foreground"}`}>
+                      {transaction.transaction_type === "sale" ? "+" : "-"}{formatMoney(transaction.amount, currency)}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        {docMap[transaction.id] ? (
+                          <button
+                            type="button"
+                            aria-label={t("View linked receipt")}
+                            onClick={() => void handleViewReceipt(docMap[transaction.id])}
+                            className="rounded-lg p-2 text-brand hover:bg-secondary"
+                          >
+                            <FileText className="h-4 w-4" />
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          aria-label={t("Edit transaction")}
+                          onClick={() => openEditForm(transaction)}
+                          className="rounded-lg p-2 text-muted-foreground hover:bg-secondary"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={t("Delete transaction")}
+                          disabled={deletingId === transaction.id}
+                          onClick={() => void handleDelete(transaction.id)}
+                          className="rounded-lg p-2 text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                        >
+                          {deletingId === transaction.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

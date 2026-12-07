@@ -35,7 +35,7 @@ export function DashboardClient({
   businessId: string;
   currency: string;
 }) {
-  const { copy } = useT();
+  const { copy, t, language } = useT();
   const [todayIso] = React.useState(() =>
     new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10)
   );
@@ -53,19 +53,19 @@ export function DashboardClient({
       } = await supabase.auth.getSession();
 
       if (!session?.access_token) {
-        throw new Error("Your session expired. Please sign in again.");
+        throw new Error(t("Your session expired. Please sign in again."));
       }
 
       const data = await getDashboardSummary(businessId, session.access_token);
       setSummary(data);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to load dashboard metrics."
+        err instanceof Error ? err.message : t("Failed to load dashboard metrics.")
       );
     } finally {
       setLoading(false);
     }
-  }, [businessId]);
+  }, [businessId, t]);
 
   React.useEffect(() => {
     let active = true;
@@ -78,7 +78,7 @@ export function DashboardClient({
         } = await supabase.auth.getSession();
 
         if (!session?.access_token) {
-          throw new Error("Your session expired. Please sign in again.");
+          throw new Error(t("Your session expired. Please sign in again."));
         }
 
         const data = await getDashboardSummary(businessId, session.access_token);
@@ -91,7 +91,7 @@ export function DashboardClient({
           setError(
             err instanceof Error
               ? err.message
-              : "Failed to load dashboard metrics."
+              : t("Failed to load dashboard metrics.")
           );
         }
       } finally {
@@ -105,17 +105,17 @@ export function DashboardClient({
     return () => {
       active = false;
     };
-  }, [businessId]);
+  }, [businessId, language, t]);
 
   if (loading) {
-    return <LoadingState message="Loading your financial overview..." />;
+    return <LoadingState message={t("Loading your financial overview...")} />;
   }
 
   if (error || !summary) {
     return (
       <ErrorState
-        title="Unable to load dashboard summary"
-        message={error ?? "Unknown error"}
+        title={t("Unable to load dashboard summary")}
+        message={error ?? t("Unknown error")}
         onRetry={() => void loadSummary()}
       />
     );
@@ -182,7 +182,7 @@ export function DashboardClient({
               {formatMoney(summary.total_sales, currency)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Confirmed sales revenue
+              {t("Confirmed sales revenue")}
             </p>
           </CardContent>
         </Card>
@@ -190,7 +190,7 @@ export function DashboardClient({
         <Card className="transition-shadow hover:shadow-md">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Recorded Expenses
+              {t("Recorded Expenses")}
             </CardTitle>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/12 text-rose-600 dark:text-rose-400">
               <Wallet className="h-4 w-4" />
@@ -201,7 +201,7 @@ export function DashboardClient({
               {formatMoney(summary.total_expenses, currency)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Confirmed operating expenses
+              {t("Confirmed operating expenses")}
             </p>
           </CardContent>
         </Card>
@@ -209,7 +209,7 @@ export function DashboardClient({
         <Card className="transition-shadow hover:shadow-md">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Operating Result
+              {t("Operating Result")}
             </CardTitle>
             <span
               className={`flex h-8 w-8 items-center justify-center rounded-lg ${
@@ -238,7 +238,7 @@ export function DashboardClient({
         <Card className="transition-shadow hover:shadow-md">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Transactions
+              {t("Transactions")}
             </CardTitle>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-400">
               <Receipt className="h-4 w-4" />
@@ -249,45 +249,46 @@ export function DashboardClient({
               {summary.transaction_count}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Confirmed business records
+              {t("Confirmed business records")}
             </p>
           </CardContent>
         </Card>
       </div>
 
       {/* Sales & Expenses Chart */}
-      <Card>
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle>{copy.dashboard.dailyChartTitle}</CardTitle>
           <CardDescription>
-            Based on your confirmed records (latest {series.length} active days).
+            {t("Based on your confirmed records (latest {count} active days).", { count: series.length })}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {series.length === 0 ? (
             <EmptyState
-              title="No chart data yet"
-              description="Record a sale or expense in Transactions to visualize daily sales and expenses."
+              title={t("No chart data yet")}
+              description={t("Record a sale or expense in Transactions to visualize daily sales and expenses.")}
               action={
                 <Link href="/transactions">
-                  <Button size="sm">Add transaction</Button>
+                  <Button size="sm">{t("Add transaction")}</Button>
                 </Link>
               }
             />
           ) : (
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               <div className="flex items-center gap-4 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-xs bg-primary" />
-                  Sales
+                  {t("Sales")}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-xs bg-chart-5" />
-                  Expenses
+                  {t("Expenses")}
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:grid-cols-10 items-end h-48 pt-4 border-b border-border pb-2">
-                {series.map((point) => {
+              <div className="dashboard-chart-scroll overflow-x-auto pb-2">
+                <div className="grid h-48 min-w-[34rem] grid-cols-10 items-end gap-3 border-b border-border pb-2 pt-4">
+                  {series.map((point) => {
                   const saleHeight =
                     maxSeriesValue > 0
                       ? Math.max((Number(point.sales) / maxSeriesValue) * 100, Number(point.sales) > 0 ? 6 : 0)
@@ -300,7 +301,11 @@ export function DashboardClient({
                     <div
                       key={point.date}
                       className="flex h-full flex-col items-center justify-end gap-1.5"
-                      title={`${point.date} — Sales: ${formatMoney(point.sales, currency)}, Expenses: ${formatMoney(point.expenses, currency)}`}
+                      title={t("{date} — Sales: {sales}, Expenses: {expenses}", {
+                        date: point.date,
+                        sales: formatMoney(point.sales, currency),
+                        expenses: formatMoney(point.expenses, currency),
+                      })}
                     >
                       <div className="flex h-36 w-full items-end justify-center gap-1">
                         <div
@@ -317,38 +322,39 @@ export function DashboardClient({
                       </span>
                     </div>
                   );
-                })}
+                  })}
+                </div>
               </div>
             </div>
           )}
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle>Recent Transactions</CardTitle>
+      <div className="grid min-w-0 gap-6 xl:grid-cols-2">
+        <Card className="min-w-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <CardTitle>{t("Recent Transactions")}</CardTitle>
               <CardDescription>
-                Latest confirmed sales and expenses.
+                {t("Latest confirmed sales and expenses.")}
               </CardDescription>
             </div>
             <Link href="/transactions">
               <Button variant="outline" size="sm">
-                View all
+                {t("View all")}
               </Button>
             </Link>
           </CardHeader>
           <CardContent>
             {summary.recent_transactions.length === 0 ? (
               <EmptyState
-                title="No transactions recorded yet"
-                description="Add a transaction manually or use Universal AI Capture."
+                title={t("No transactions recorded yet")}
+                description={t("Add a transaction manually or use Universal AI Capture.")}
                 action={
                   <Link href="/capture">
                     <Button size="sm">
                       <Sparkles className="h-4 w-4" />
-                      Open AI Capture
+                      {t("Open AI Capture")}
                     </Button>
                   </Link>
                 }
@@ -367,7 +373,7 @@ export function DashboardClient({
                       <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
                         <span>{tx.transaction_date}</span>
                         <span>·</span>
-                        <span>{tx.category}</span>
+                        <span>{t(tx.category)}</span>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
@@ -387,7 +393,7 @@ export function DashboardClient({
                         }
                         className="mt-1"
                       >
-                        {tx.transaction_type}
+                        {t(tx.transaction_type === "sale" ? "Sale" : "Expense")}
                       </Badge>
                     </div>
                   </div>
@@ -397,31 +403,31 @@ export function DashboardClient({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
-            <CardTitle>Expense Breakdown</CardTitle>
+            <CardTitle>{t("Expense Breakdown")}</CardTitle>
             <CardDescription>
-              Category share based on confirmed expense records.
+              {t("Category share based on confirmed expense records.")}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {summary.expense_breakdown.length === 0 ? (
               <EmptyState
-                title="No expense data to chart"
-                description="Confirmed expenses will be grouped here by category."
+                title={t("No expense data to chart")}
+                description={t("Confirmed expenses will be grouped here by category.")}
               />
             ) : (
               <div className="space-y-4">
                 {summary.expense_breakdown.map((item) => (
                   <div key={item.category} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium text-foreground">
-                        {item.category}{" "}
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+                      <span className="min-w-0 font-medium text-foreground">
+                        {t(item.category)}{" "}
                         <span className="text-xs text-muted-foreground">
                           ({item.count})
                         </span>
                       </span>
-                      <span className="font-mono text-foreground/85">
+                      <span className="max-w-full break-words text-right font-mono text-foreground/85">
                         {formatMoney(item.total, currency)} ({item.percentage}%)
                       </span>
                     </div>

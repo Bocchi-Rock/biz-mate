@@ -8,6 +8,7 @@ import {
   type TransactionType,
 } from "@bizmate/shared";
 import { api, formatMoney } from "@/lib/api";
+import { translateDesktopText } from "@/lib/preferences";
 
 interface EditableProposal {
   document_id: string | null;
@@ -40,6 +41,8 @@ export function CaptureTab({
   language,
   confirmLabel,
   confirmAllLabel,
+  onGoDashboard,
+  onGoTransactions,
 }: {
   businessId: string;
   currency: string;
@@ -47,7 +50,11 @@ export function CaptureTab({
   language: AppLanguage;
   confirmLabel: string;
   confirmAllLabel: string;
+  onGoDashboard: () => void;
+  onGoTransactions: () => void;
 }) {
+  const t = (source: string, values?: Readonly<Record<string, string | number>>) =>
+    translateDesktopText(language, source, values);
   const [mode, setMode] = React.useState<"receipt" | "text">("receipt");
   const [file, setFile] = React.useState<File | null>(null);
   const [textInput, setTextInput] = React.useState("");
@@ -68,11 +75,11 @@ export function CaptureTab({
     setError(null);
     setNotice(null);
     if (mode === "receipt" && !file) {
-      setError("Please select a receipt image or PDF first.");
+      setError(t("Please select a receipt image or PDF first."));
       return;
     }
     if (mode === "text" && textInput.trim().length < 2) {
-      setError("Please describe your transaction first.");
+      setError(t("Please describe your transaction first."));
       return;
     }
     setProcessing(true);
@@ -84,20 +91,50 @@ export function CaptureTab({
       const list = [extracted, ...(extracted.additional_proposals ?? [])].map(toEditable);
       setQueue(list);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "AI extraction failed.");
+      setError(err instanceof Error ? err.message : t("AI extraction failed."));
     } finally {
       setProcessing(false);
     }
   }
 
+  function handleManualFallback() {
+    setQueue([{
+      document_id: null,
+      transaction_type: "expense",
+      amount: "",
+      description: mode === "text" ? textInput.trim() : "",
+      category: EXPENSE_CATEGORIES[0],
+      transaction_date: new Date().toISOString().slice(0, 10),
+      clarification_question: null,
+      duplicate_warning: null,
+    }]);
+    setError(null);
+    setNotice(null);
+  }
+
+  function validateProposal(item: EditableProposal): string | null {
+    const numeric = Number(item.amount);
+    if (!item.transaction_type) return t("Please choose whether this transaction is a Sale or an Expense.");
+    if (!item.amount.trim() || !Number.isFinite(numeric) || numeric <= 0) return t("Please enter a valid positive amount.");
+    if (!item.category) return t("Please select a transaction category.");
+    if (!item.transaction_date) return t("Please select the transaction date.");
+    if (!item.description.trim()) return t("Please enter a short description.");
+    return null;
+  }
+
   async function handleConfirm(e: React.FormEvent) {
     e.preventDefault();
-    if (!proposal || !proposal.transaction_type) return;
+    if (!proposal) return;
+    const validationError = validateProposal(proposal);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     setError(null);
     setSaving(true);
     try {
       const res = await api.confirmAiProposal(businessId, token, {
-        transaction_type: proposal.transaction_type,
+        transaction_type: proposal.transaction_type as TransactionType,
         amount: proposal.amount.trim(),
         description: proposal.description.trim(),
         category: proposal.category,
@@ -107,10 +144,12 @@ export function CaptureTab({
       const remaining = queue.slice(1);
       setQueue(remaining);
       setNotice(
-        `Saved ${res.transaction.transaction_type} of ${formatMoney(
-          res.transaction.amount,
-          currency
-        )}.`
+        t("Saved {type} of {amount} ({category}){receipt}.", {
+          type: t(res.transaction.transaction_type === "sale" ? "Sale" : "Expense"),
+          amount: formatMoney(res.transaction.amount, currency),
+          category: t(res.transaction.category),
+          receipt: res.linked_document_id ? t(" with linked receipt") : "",
+        })
       );
       if (remaining.length === 0) {
         setTextInput("");
@@ -118,7 +157,7 @@ export function CaptureTab({
         if (fileRef.current) fileRef.current.value = "";
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to confirm proposal.");
+      setError(err instanceof Error ? err.message : t("Failed to confirm proposal."));
     } finally {
       setSaving(false);
     }
@@ -126,16 +165,18 @@ export function CaptureTab({
 
   async function handleConfirmAll() {
     if (queue.length === 0) return;
+    const invalid = queue.find(validateProposal);
+    if (invalid) {
+      setError(validateProposal(invalid));
+      return;
+    }
     setError(null);
     setSaving(true);
     try {
       let count = 0;
       for (const item of queue) {
-        if (!item.transaction_type) {
-          throw new Error("Please select sale or expense on all proposals first.");
-        }
         await api.confirmAiProposal(businessId, token, {
-          transaction_type: item.transaction_type,
+          transaction_type: item.transaction_type as TransactionType,
           amount: item.amount.trim(),
           description: item.description.trim(),
           category: item.category,
@@ -147,20 +188,27 @@ export function CaptureTab({
       setQueue([]);
       setTextInput("");
       setFile(null);
-      setNotice(`Saved ${count} confirmed transactions.`);
+      setNotice(t("Saved {count} confirmed transactions.", { count }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save all proposals.");
+      setError(err instanceof Error ? err.message : t("Failed to save all proposals."));
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDiscard() {
-    const docId = proposal?.document_id;
-    setQueue((prev) => prev.slice(1));
-    if (docId) {
-      await api.discardUnconfirmedDocument(businessId, token, docId).catch(() => undefined);
+    if (!proposal) return;
+    setError(null);
+    if (proposal.document_id) {
+      try {
+        await api.discardUnconfirmedDocument(businessId, token, proposal.document_id);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : t("Unable to discard pending receipt."));
+        return;
+      }
     }
+    setQueue((prev) => prev.slice(1));
+    setNotice(t("Proposal discarded. No transaction was saved."));
   }
 
   const categories =
@@ -171,15 +219,34 @@ export function CaptureTab({
         : [];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      <div className="rounded-xl border border-primary/30 bg-accent px-4 py-3 text-xs text-accent-foreground">
+        <span className="font-medium">{t("Review before saving:")}</span> {t("AI only proposes transactions.")}
+        {t("Nothing is saved to your books until you review and click Confirm & Save.")}
+      </div>
       {notice ? (
-        <div className="rounded-xl border border-primary/30 bg-accent px-4 py-3 text-xs font-medium text-accent-foreground">
-          {notice}
+        <div className="space-y-2">
+          <div className="rounded-xl border border-primary/30 bg-accent px-4 py-3 text-xs font-medium text-accent-foreground">
+            {notice}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={onGoDashboard} className="rounded-lg border border-input bg-card px-3 py-1.5 text-xs font-semibold">
+              {t("View updated dashboard")}
+            </button>
+            <button type="button" onClick={onGoTransactions} className="rounded-lg border border-input bg-card px-3 py-1.5 text-xs font-semibold">
+              {t("View in transactions")}
+            </button>
+          </div>
         </div>
       ) : null}
       {error ? (
         <div className="rounded-xl border border-destructive/35 bg-destructive/10 px-4 py-3 text-xs text-destructive">
-          {error}
+          <span>{error}</span>
+          {!proposal ? (
+            <button type="button" onClick={handleManualFallback} className="ml-3 underline">
+              {t("Enter manually instead")}
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -195,7 +262,7 @@ export function CaptureTab({
               }`}
             >
               <Camera className="h-4 w-4" />
-              Receipt Photo / PDF
+              {t("Receipt Photo / PDF")}
             </button>
             <button
               type="button"
@@ -205,7 +272,7 @@ export function CaptureTab({
               }`}
             >
               <FileText className="h-4 w-4" />
-              Plain Text
+              {t("Plain Text")}
             </button>
           </div>
 
@@ -228,14 +295,14 @@ export function CaptureTab({
               />
               <Upload className="h-6 w-6 text-brand" />
               <p className="text-sm font-medium text-foreground">
-                {file ? file.name : "Drop receipt here or choose a file"}
+                {file ? file.name : t("Drop receipt here or choose a file")}
               </p>
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 className="cursor-pointer rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-secondary"
               >
-                Choose file
+                {t("Choose file")}
               </button>
             </div>
           ) : (
@@ -243,7 +310,7 @@ export function CaptureTab({
               rows={5}
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
-              placeholder="e.g., Sold groceries worth 12,500 rupees today and paid 2,000 for electricity"
+              placeholder={t("e.g., Sold groceries worth 12,500 rupees today and paid 2,000 for electricity")}
               className="w-full rounded-xl border border-input bg-card p-3.5 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/25"
             />
           )}
@@ -257,12 +324,12 @@ export function CaptureTab({
             {processing ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Analyzing with AI...
+                {t("Analyzing with AI...")}
               </>
             ) : (
               <>
                 <Sparkles className="h-4 w-4" />
-                Extract transaction proposal
+                {t("Extract transaction proposal")}
               </>
             )}
           </button>
@@ -270,21 +337,26 @@ export function CaptureTab({
 
         {/* Right: Review */}
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-          <h2 className="pb-3 text-base font-bold text-foreground">Review &amp; Confirm</h2>
+          <h2 className="pb-3 text-base font-bold text-foreground">{t("Review & Confirm")}</h2>
           {!proposal ? (
             <p className="py-12 text-center text-sm text-muted-foreground">
-              No active proposal. Upload a receipt or enter text on the left.
+              {t("No active proposal. Upload a receipt or enter text on the left.")}
             </p>
           ) : (
             <form onSubmit={(e) => void handleConfirm(e)} className="space-y-3.5">
               {queue.length > 1 ? (
                 <div className="rounded-xl border border-primary/30 bg-accent px-3.5 py-2 text-xs font-medium text-accent-foreground">
-                  {queue.length} transactions detected — review and confirm below.
+                  {t("{count} transactions detected — review and confirm below.", { count: queue.length })}
                 </div>
               ) : null}
               {proposal.clarification_question ? (
                 <div className="rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs text-foreground">
                   {proposal.clarification_question}
+                </div>
+              ) : null}
+              {proposal.duplicate_warning ? (
+                <div className="rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs text-foreground">
+                  {proposal.duplicate_warning}
                 </div>
               ) : null}
 
@@ -310,16 +382,16 @@ export function CaptureTab({
                   }}
                   className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
                 >
-                  <option value="">Select type...</option>
-                  <option value="sale">Sale</option>
-                  <option value="expense">Expense</option>
+                  <option value="">{t("Select type...")}</option>
+                  <option value="sale">{t("Sale")}</option>
+                  <option value="expense">{t("Expense")}</option>
                 </select>
                 <input
                   type="number"
                   step="0.01"
                   min="0.01"
                   required
-                  placeholder={`Amount (${currency})`}
+                  placeholder={t("Amount ({currency})", { currency })}
                   value={proposal.amount}
                   onChange={(e) => updateCurrent({ ...proposal, amount: e.target.value })}
                   className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
@@ -330,10 +402,10 @@ export function CaptureTab({
                   onChange={(e) => updateCurrent({ ...proposal, category: e.target.value })}
                   className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
                 >
-                  <option value="">Select category...</option>
+                  <option value="">{t("Select category...")}</option>
                   {categories.map((c) => (
                     <option key={c} value={c}>
-                      {c}
+                      {t(c)}
                     </option>
                   ))}
                 </select>
@@ -351,7 +423,7 @@ export function CaptureTab({
               <input
                 type="text"
                 required
-                placeholder="Description"
+                placeholder={t("Description")}
                 value={proposal.description}
                 onChange={(e) => updateCurrent({ ...proposal, description: e.target.value })}
                 className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm"
@@ -383,7 +455,7 @@ export function CaptureTab({
                   className="inline-flex h-10 cursor-pointer items-center justify-center gap-1 rounded-xl border border-input bg-card px-3 text-xs font-semibold text-foreground hover:bg-secondary"
                 >
                   <X className="h-4 w-4" />
-                  Discard
+                  {t("Discard")}
                 </button>
               </div>
             </form>

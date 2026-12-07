@@ -9,8 +9,10 @@ import { setActiveBusinessCookie } from "@/lib/active-business";
 import { BUSINESS_TYPES, SUPPORTED_CURRENCIES } from "@/lib/constants";
 import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { LocalizedText } from "@/components/shared/localized-page-header";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
+import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 
 function OnboardingForm() {
+  const { t } = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isAdditionalBusiness = searchParams.get("new") === "1";
@@ -40,13 +43,13 @@ function OnboardingForm() {
     setError(null);
 
     if (!isConfigured) {
-      setError("Supabase environment variables are not configured.");
+      setError(t("Supabase environment variables are not configured."));
       return;
     }
 
     const trimmedName = businessName.trim();
     if (!trimmedName) {
-      setError("Please enter your business name.");
+      setError(t("Please enter your business name."));
       return;
     }
 
@@ -72,7 +75,7 @@ function OnboardingForm() {
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to create business profile.");
+      setError(err instanceof Error ? err.message : t("Unable to create business profile."));
     } finally {
       setLoading(false);
     }
@@ -91,17 +94,17 @@ function OnboardingForm() {
               className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Back to dashboard
+              {t("Back to dashboard")}
             </Link>
           ) : null}
         </div>
         <CardTitle className="pt-2 text-xl">
-          {isAdditionalBusiness ? "Create another business" : "Set up your business profile"}
+          {isAdditionalBusiness ? t("Create another business") : t("Set up your business profile")}
         </CardTitle>
         <CardDescription>
           {isAdditionalBusiness
-            ? "Add another business under your owner account. Each business keeps its own separate ledger and receipts."
-            : "Tell BizMate AI about your business. All records default to Sri Lankan Rupees (LKR)."}
+            ? t("Add another business under your owner account. Each business keeps its own separate ledger and receipts.")
+            : t("Tell BizMate AI about your business. All records default to Sri Lankan Rupees (LKR).")}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -109,20 +112,20 @@ function OnboardingForm() {
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="businessName">Business name</Label>
+            <Label htmlFor="businessName">{t("Business name")}</Label>
             <Input
               id="businessName"
               type="text"
               required
               maxLength={120}
-              placeholder="e.g., Lanka Mart"
+              placeholder={t("e.g., Lanka Mart")}
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="businessType">Business type</Label>
+            <Label htmlFor="businessType">{t("Business type")}</Label>
             <select
               id="businessType"
               value={selectedType}
@@ -131,7 +134,7 @@ function OnboardingForm() {
             >
               {BUSINESS_TYPES.map((type) => (
                 <option key={type} value={type}>
-                  {type}
+                  {t(type)}
                 </option>
               ))}
             </select>
@@ -139,12 +142,12 @@ function OnboardingForm() {
 
           {selectedType === "Other Small Business" ? (
             <div className="space-y-2">
-              <Label htmlFor="customBusinessType">Custom business type (optional)</Label>
+              <Label htmlFor="customBusinessType">{t("Custom business type (optional)")}</Label>
               <Input
                 id="customBusinessType"
                 type="text"
                 maxLength={80}
-                placeholder="e.g., Mobile Phone Repair"
+                placeholder={t("e.g., Mobile Phone Repair")}
                 value={customType}
                 onChange={(e) => setCustomType(e.target.value)}
               />
@@ -152,7 +155,7 @@ function OnboardingForm() {
           ) : null}
 
           <div className="space-y-2">
-            <Label htmlFor="currency">Currency</Label>
+            <Label htmlFor="currency">{t("Currency")}</Label>
             <select
               id="currency"
               value={currency}
@@ -161,7 +164,7 @@ function OnboardingForm() {
             >
               {SUPPORTED_CURRENCIES.map((item) => (
                 <option key={item.code} value={item.code}>
-                  {item.label}
+                  {t(item.label)}
                 </option>
               ))}
             </select>
@@ -171,12 +174,12 @@ function OnboardingForm() {
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Saving business...
+                {t("Saving business...")}
               </>
             ) : isAdditionalBusiness ? (
-              "Create business & switch"
+              t("Create business & switch")
             ) : (
-              "Continue to dashboard"
+              t("Continue to dashboard")
             )}
           </Button>
         </form>
@@ -192,7 +195,7 @@ export default function OnboardingPage() {
         <LanguageSwitcher compact />
         <ThemeToggle compact />
       </div>
-      <React.Suspense fallback={<div className="text-sm text-muted-foreground">Loading...</div>}>
+      <React.Suspense fallback={<div className="text-sm text-muted-foreground"><LocalizedText source="Loading..." /></div>}>
         <OnboardingForm />
       </React.Suspense>
     </div>

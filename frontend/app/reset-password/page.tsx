@@ -8,6 +8,7 @@ import { BizMateLogo } from "@/components/shared/bizmate-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
+import { useT } from "@/lib/i18n";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ import { Label } from "@/components/ui/label";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
+  const { t } = useT();
   const { isConfigured } = getSupabaseConfig();
 
   const [password, setPassword] = React.useState("");
@@ -35,17 +37,17 @@ export default function ResetPasswordPage() {
     setError(null);
 
     if (!isConfigured) {
-      setError("Supabase environment variables are not configured.");
+      setError(t("Supabase environment variables are not configured."));
       return;
     }
 
     if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+      setError(t("Password must be at least 6 characters."));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError(t("Passwords do not match."));
       return;
     }
 
@@ -63,7 +65,7 @@ export default function ResetPasswordPage() {
         router.refresh();
       }, 1500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to update password.");
+      setError(err instanceof Error ? err.message : t("Unable to update password."));
     } finally {
       setLoading(false);
     }
@@ -82,10 +84,10 @@ export default function ResetPasswordPage() {
           </div>
           <CardTitle className="flex items-center gap-2 text-xl">
             <KeyRound className="h-5 w-5 text-brand" />
-            Choose a new password
+            {t("Choose a new password")}
           </CardTitle>
           <CardDescription>
-            Enter your new password below to regain access to your BizMate AI account.
+            {t("Enter your new password below to regain access to your BizMate AI account.")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -94,33 +96,33 @@ export default function ResetPasswordPage() {
           {done ? (
             <Alert variant="success" className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
-              <span>Password updated! Redirecting to your dashboard...</span>
+              <span>{t("Password updated! Redirecting to your dashboard...")}</span>
             </Alert>
           ) : (
             <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="newPassword">New password</Label>
+                <Label htmlFor="newPassword">{t("New password")}</Label>
                 <Input
                   id="newPassword"
                   type="password"
                   autoComplete="new-password"
                   required
                   minLength={6}
-                  placeholder="At least 6 characters"
+                  placeholder={t("At least 6 characters")}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm new password</Label>
+                <Label htmlFor="confirmPassword">{t("Confirm new password")}</Label>
                 <Input
                   id="confirmPassword"
                   type="password"
                   autoComplete="new-password"
                   required
                   minLength={6}
-                  placeholder="Re-enter your new password"
+                  placeholder={t("Re-enter your new password")}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                 />
@@ -130,11 +132,11 @@ export default function ResetPasswordPage() {
                 {loading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Updating password...
+                    {t("Updating password...")}
                   </>
                 ) : (
                   <>
-                    Save new password
+                    {t("Save new password")}
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}
@@ -147,7 +149,7 @@ export default function ResetPasswordPage() {
               href="/login"
               className="font-medium text-brand hover:underline"
             >
-              Back to sign in
+              {t("Back to sign in")}
             </Link>
           </p>
         </CardContent>
