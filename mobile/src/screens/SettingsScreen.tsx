@@ -14,7 +14,6 @@ import {
   BUSINESS_TYPES,
   SUPPORTED_CURRENCIES,
   type Business,
-  type HealthResponse,
 } from "@bizmate/shared";
 import { api } from "../lib/api";
 import { translateMobileText } from "../lib/i18n";
@@ -79,28 +78,8 @@ export function SettingsScreen({
   const [deleting, setDeleting] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const [health, setHealth] = React.useState<HealthResponse | null>(null);
-  const [healthError, setHealthError] = React.useState<string | null>(null);
-  const [checkingHealth, setCheckingHealth] = React.useState(true);
   const deleteAccountEmailMatches =
     deleteAccountEmail.trim().toLowerCase() === email.trim().toLowerCase();
-
-  const checkHealth = React.useCallback(async () => {
-    setCheckingHealth(true);
-    setHealthError(null);
-    try {
-      setHealth(await api.checkBackendHealth());
-    } catch (err) {
-      setHealth(null);
-      setHealthError(err instanceof Error ? err.message : t("Unable to reach FastAPI backend."));
-    } finally {
-      setCheckingHealth(false);
-    }
-  }, [language]);
-
-  React.useEffect(() => {
-    void checkHealth();
-  }, [checkHealth]);
 
   async function saveBusiness() {
     const type = selectedType === CUSTOM_TYPE ? customType.trim() : selectedType;
@@ -288,20 +267,6 @@ export function SettingsScreen({
           <Text style={{ color: palette.danger, fontSize: 12 }}>{error}</Text>
         </View>
       ) : null}
-
-      <View style={[styles.healthCard, cardStyle]}>
-        <View style={styles.healthInfo}>
-          <Ionicons name="pulse-outline" size={17} color={palette.primary} />
-          <Text style={{ color: palette.text, fontSize: 12, fontWeight: "600" }}>{t("Backend API:")}</Text>
-          <Text style={{ color: health ? palette.primary : palette.muted, fontSize: 10, flexShrink: 1 }}>
-            {checkingHealth ? t("Checking /health...") : health ? t("Connected ({status} · {environment})", { status: health.status, environment: health.environment }) : t("Offline")}
-          </Text>
-        </View>
-        <Pressable disabled={checkingHealth} onPress={() => void checkHealth()}>
-          <Text style={{ color: palette.primary, fontSize: 11, fontWeight: "700" }}>{t("Check")}</Text>
-        </Pressable>
-        {healthError ? <Text style={{ color: palette.danger, fontSize: 10, width: "100%" }}>{healthError}</Text> : null}
-      </View>
 
       <View style={[styles.card, cardStyle]}>
         <View style={styles.headingRow}>
@@ -646,7 +611,5 @@ const styles = StyleSheet.create({
   createBox: { borderWidth: 1, borderRadius: 12, padding: 11, marginVertical: 8 },
   businessRow: { flexDirection: "row", alignItems: "center", gap: 8, borderTopWidth: 1, paddingVertical: 11 },
   notice: { borderWidth: 1, borderRadius: 12, padding: 11 },
-  healthCard: { borderWidth: 1, borderRadius: 14, padding: 12, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  healthInfo: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, flex: 1 },
   buttonRow: { flexDirection: "row", alignItems: "center", gap: 7 },
 });

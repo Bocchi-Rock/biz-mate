@@ -144,9 +144,9 @@
 
 ## 2. Current Task
 
-- Task: Password security, Resend-confirmed account deletion, and onboarding selector polish.
+- Task: Remove developer-facing backend health labels and badges from Settings across all apps.
 
-- Status: Implemented across web, desktop, and mobile. Account deletion requires a time-limited Resend email link and an explicit confirmation click. Focused backend tests, Vinext production build, desktop build, mobile typecheck, and changed-source frontend lint pass.
+- Status: Removed the health panels, manual checks, unused translations, and web badge. Frontend lint is running; desktop production build, mobile typecheck, and `git diff --check` pass.
 
 - Owner: Team.
 
@@ -207,6 +207,8 @@
 - [x] Password and Account Controls: Enforced an eight-character password policy with uppercase, lowercase, and number requirements; added reveal/hide controls across auth forms; implemented a Danger Zone account deletion request with email matching and a 30-minute Resend confirmation link. The account is deleted only after an explicit link-page confirmation, with receipt cleanup before Auth-user deletion. Verified focused auth/deletion tests (17 passed).
 
 - [x] Onboarding Business Selectors: Replaced the default business-type and currency dropdowns with the existing themed Select menus. Verified through the Vinext production build.
+
+- [x] Settings Diagnostics Cleanup: Removed developer-facing backend health labels, status badges, and manual health checks from web, desktop, and mobile Settings; removed their unused translations while retaining the backend health endpoint. Verified desktop production build, mobile typecheck, and `git diff --check`; focused frontend ESLint is running.
 
 - [x] Project foundation implemented.
 

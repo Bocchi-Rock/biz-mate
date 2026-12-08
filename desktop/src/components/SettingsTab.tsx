@@ -1,13 +1,11 @@
 import * as React from "react";
 import {
-  Activity,
   AlertTriangle,
   Building2,
   Check,
   Loader2,
   Mail,
   Plus,
-  RefreshCw,
   Save,
   Trash2,
   User,
@@ -17,7 +15,6 @@ import {
   SUPPORTED_CURRENCIES,
   type AppLanguage,
   type Business,
-  type HealthResponse,
 } from "@bizmate/shared";
 import { api } from "@/lib/api";
 import { translateDesktopText } from "@/lib/preferences";
@@ -76,32 +73,8 @@ export function SettingsTab({
   const [deleting, setDeleting] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const [health, setHealth] = React.useState<HealthResponse | null>(null);
-  const [healthError, setHealthError] = React.useState<string | null>(null);
-  const [checkingHealth, setCheckingHealth] = React.useState(true);
   const deleteAccountEmailMatches =
     confirmDeleteAccountEmail.trim().toLowerCase() === email.trim().toLowerCase();
-
-  const checkHealth = React.useCallback(async () => {
-    setCheckingHealth(true);
-    setHealthError(null);
-    try {
-      setHealth(await api.checkBackendHealth());
-    } catch (err) {
-      setHealth(null);
-      setHealthError(
-        err instanceof Error
-          ? err.message
-          : translateDesktopText(language, "Unable to reach FastAPI backend.")
-      );
-    } finally {
-      setCheckingHealth(false);
-    }
-  }, [language]);
-
-  React.useEffect(() => {
-    void checkHealth();
-  }, [checkHealth]);
 
   async function handleSaveBusiness(event: React.FormEvent) {
     event.preventDefault();
@@ -230,34 +203,6 @@ export function SettingsTab({
           {error}
         </div>
       ) : null}
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
-        <div className="flex items-center gap-2.5 text-sm">
-          <Activity className="h-4 w-4 text-primary" />
-          <span className="font-medium">{t("Backend API:")}</span>
-          {checkingHealth ? (
-            <span className="rounded-full bg-secondary px-2.5 py-1 text-xs">{t("Checking /health...")}</span>
-          ) : health ? (
-            <span className="rounded-full bg-primary px-2.5 py-1 text-xs text-primary-foreground">
-              {t("Connected ({status} · {environment})", { status: health.status, environment: health.environment })}
-            </span>
-          ) : (
-            <span className="rounded-full bg-destructive px-2.5 py-1 text-xs text-destructive-foreground">
-              {t("Offline")}
-            </span>
-          )}
-          {healthError ? <span className="text-xs text-destructive">{healthError}</span> : null}
-        </div>
-        <button
-          type="button"
-          onClick={() => void checkHealth()}
-          disabled={checkingHealth}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-input px-3 text-xs font-semibold disabled:opacity-50"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${checkingHealth ? "animate-spin" : ""}`} />
-          {t("Check")}
-        </button>
-      </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         <form
