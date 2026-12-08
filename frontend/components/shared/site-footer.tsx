@@ -64,7 +64,7 @@ export function SiteFooter() {
               Need help setting up your business or installers? Reach out via your workspace
               settings or{" "}
               <a
-                href="https://github.com/Bocchi-Rock/biz-mate"
+                href="https://github.com/Bocchi-Rock/biz-mate/issues"
                 className="text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand"
               >
                 project repository.
