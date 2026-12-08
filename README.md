@@ -249,9 +249,7 @@ Scan the Expo QR code with Expo Go, or use the Expo CLI to launch an Android/iOS
 
 ## Email and demo-account notes
 
-**Do not use credentials copied from chat, issue comments, screenshots, or other public materials.** This repository intentionally does not publish shared account passwords. Use a test account that you create in your own development Supabase project, or obtain any hosted demo access details privately from the project maintainer.
-
-Resend accounts without a verified sending domain may only deliver to the account's verified recipient address(es). To test locally without registration emails, set `DEBUG=true` in `backend/.env`; registration skips email verification in debug mode. Set `DEBUG=false` and configure a verified Resend sender/domain for real email verification.
+**Resend accounts without a verified sending domain may only deliver to the account's verified recipient address(es).** To test locally without registration emails, set `DEBUG=true` in `backend/.env`; registration skips email verification in debug mode. Set `DEBUG=false` and configure a verified Resend sender/domain for real email verification.
 
 Account deletion is deliberately stricter: it always requires a time-limited Resend confirmation link and an explicit click. `DEBUG=true` does **not** bypass this deletion confirmation. Configure Resend and the backend Supabase service-role key to test that flow.
 
