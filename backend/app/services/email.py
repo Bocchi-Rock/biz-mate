@@ -176,6 +176,41 @@ class ResendEmailService:
             text_body=text_body,
         )
 
+    async def send_account_deletion_email(
+        self,
+        *,
+        to_email: str,
+        confirmation_url: str,
+        expires_in_minutes: int,
+        logo_url: str = "",
+    ) -> None:
+        """Send a short-lived link to confirm permanent account deletion."""
+        greeting = "Hello,"
+        body_text = (
+            "We received a request to permanently delete your BizMate AI account, "
+            "including its businesses, transactions, and uploaded receipts. "
+            f"Click below to confirm. This link expires in {expires_in_minutes} minutes."
+        )
+        html_body = self._build_branded_html(
+            logo_url=logo_url,
+            heading="Confirm account deletion",
+            greeting=greeting,
+            body_text=body_text,
+            cta_label="Permanently Delete Account",
+            cta_url=confirmation_url,
+            footer_note=(
+                "If you did not request account deletion, ignore this email. "
+                "Your account will remain active."
+            ),
+        )
+        text_body = f"{greeting}\n\n{body_text}\n\n{confirmation_url}\n"
+        await self._send_email(
+            to_email=to_email,
+            subject="Confirm deletion of your BizMate AI account",
+            html_body=html_body,
+            text_body=text_body,
+        )
+
 
 def get_email_service(
     settings: Settings = Depends(get_settings),

@@ -1,15 +1,23 @@
 """Authentication and owner profile endpoints (with Resend verification and DEBUG bypass)."""
 
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote, urlparse
 from fastapi import APIRouter, Depends, status
+import jwt
 
 from app.core.config import Settings, get_settings
 from app.core.exceptions import AppError, NotFoundError, UpstreamServiceError
 from app.core.security import get_current_user
 from app.core.supabase import SupabaseClient, get_supabase_client
 from app.schemas.auth import (
+    AccountDeletionConfirmRequest,
+    AccountDeletionConfirmResponse,
+    AccountDeletionConfirmationResponse,
+    AccountDeletionRequest,
     ForgotPasswordRequest,
     ForgotPasswordResponse,
+    PasswordUpdateRequest,
+    PasswordUpdateResponse,
     ProfileResponse,
     ProfileUpdate,
     RegisterRequest,
@@ -21,6 +29,8 @@ from app.schemas.common import AuthenticatedUser
 from app.services.email import ResendEmailService, get_email_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+ACCOUNT_DELETION_LINK_TTL_MINUTES = 30
+ACCOUNT_DELETION_LINK_AUDIENCE = "bizmate-account-deletion"
 
 
 def _resolve_callback_base(settings: Settings, redirect_url: str | None) -> str:
@@ -343,3 +353,146 @@ async def update_my_profile(
         full_name=str(row.get("full_name", payload.full_name)),
         email=str(row.get("email", current_user.email)),
     )
+
+
+@router.patch(
+    "/password",
+    response_model=PasswordUpdateResponse,
+    summary="Update the authenticated user's password",
+)
+async def update_my_password(
+    payload: PasswordUpdateRequest,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    supabase: SupabaseClient = Depends(get_supabase_client),
+) -> PasswordUpdateResponse:
+    """Apply the validated password to the authenticated Supabase Auth user."""
+    await supabase.update_auth_user_password(
+        user_id=current_user.id,
+        password=payload.password,
+    )
+    return PasswordUpdateResponse(updated=True)
+
+
+@router.post(
+    "/account/delete-confirmation",
+    response_model=AccountDeletionConfirmationResponse,
+    summary="Email a time-limited account deletion confirmation link",
+)
+async def request_account_deletion_confirmation(
+    payload: AccountDeletionRequest,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+    email_service: ResendEmailService = Depends(get_email_service),
+) -> AccountDeletionConfirmationResponse:
+    """Send an email link; account data is not deleted until that link is confirmed."""
+    if payload.confirm_email != current_user.email.strip().lower():
+        raise AppError(
+            "Confirmation email does not match the authenticated account.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="confirmation_mismatch",
+        )
+
+    if not email_service.is_configured:
+        raise UpstreamServiceError(
+            "RESEND_API_KEY is not configured. Configure Resend to confirm account deletion."
+        )
+    if not settings.supabase_service_role_key:
+        raise UpstreamServiceError(
+            "SUPABASE_SERVICE_ROLE_KEY is not configured for signed deletion links."
+        )
+
+    token = jwt.encode(
+        {
+            "sub": current_user.id,
+            "email": current_user.email.strip().lower(),
+            "purpose": "account_deletion",
+            "aud": ACCOUNT_DELETION_LINK_AUDIENCE,
+            "exp": datetime.now(timezone.utc)
+            + timedelta(minutes=ACCOUNT_DELETION_LINK_TTL_MINUTES),
+        },
+        settings.supabase_service_role_key,
+        algorithm="HS256",
+    )
+    confirmation_url = (
+        f"{settings.public_app_url}/account-deletion/confirm"
+        f"#token={quote(token, safe='')}"
+    )
+    await email_service.send_account_deletion_email(
+        to_email=current_user.email,
+        confirmation_url=confirmation_url,
+        expires_in_minutes=ACCOUNT_DELETION_LINK_TTL_MINUTES,
+        logo_url=f"{settings.public_app_url}/logo.png",
+    )
+
+    return AccountDeletionConfirmationResponse(
+        sent=True,
+        expires_in_minutes=ACCOUNT_DELETION_LINK_TTL_MINUTES,
+    )
+
+
+@router.post(
+    "/account/confirm-deletion",
+    response_model=AccountDeletionConfirmResponse,
+    summary="Confirm account deletion using the emailed link token",
+)
+async def confirm_account_deletion(
+    payload: AccountDeletionConfirmRequest,
+    settings: Settings = Depends(get_settings),
+    supabase: SupabaseClient = Depends(get_supabase_client),
+) -> AccountDeletionConfirmResponse:
+    """Delete the account and its receipts only after validating the email link."""
+    if not settings.supabase_service_role_key:
+        raise UpstreamServiceError(
+            "SUPABASE_SERVICE_ROLE_KEY is not configured for signed deletion links."
+        )
+    try:
+        claims = jwt.decode(
+            payload.token,
+            settings.supabase_service_role_key,
+            algorithms=["HS256"],
+            audience=ACCOUNT_DELETION_LINK_AUDIENCE,
+        )
+    except jwt.InvalidTokenError as exc:
+        raise AppError(
+            "This account deletion link is invalid or expired. Request a new one.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="invalid_deletion_link",
+        ) from exc
+
+    user_id = claims.get("sub")
+    email = claims.get("email")
+    if (
+        claims.get("purpose") != "account_deletion"
+        or not isinstance(user_id, str)
+        or not user_id.strip()
+        or not isinstance(email, str)
+        or not email.strip()
+    ):
+        raise AppError(
+            "This account deletion link is invalid or expired. Request a new one.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="invalid_deletion_link",
+        )
+
+    businesses = await supabase.select(
+        "businesses",
+        params={"owner_id": f"eq.{user_id}", "select": "id"},
+    )
+    for business in businesses:
+        business_id = str(business.get("id", ""))
+        if not business_id:
+            continue
+        documents = await supabase.select(
+            "documents",
+            params={"business_id": f"eq.{business_id}", "select": "file_path"},
+        )
+        for document in documents:
+            file_path = str(document.get("file_path", "")).strip()
+            if file_path:
+                await supabase.delete_storage_object(
+                    bucket=settings.supabase_receipts_bucket,
+                    object_path=file_path,
+                )
+
+    await supabase.delete_auth_user(user_id=user_id)
+    return AccountDeletionConfirmResponse(deleted=True)

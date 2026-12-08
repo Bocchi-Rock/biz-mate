@@ -196,7 +196,7 @@ def test_register_creates_confirmed_user_without_email_verification() -> None:
         json={
             "full_name": "Kasun Perera",
             "email": "Kasun@LankaMart.lk",
-            "password": "password123",
+            "password": "Password123!",
         },
     )
     assert resp.status_code == 201

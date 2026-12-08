@@ -5,6 +5,7 @@ import {
   Building2,
   Check,
   Loader2,
+  Mail,
   Plus,
   RefreshCw,
   Save,
@@ -62,6 +63,13 @@ export function SettingsTab({
   const [showNewForm, setShowNewForm] = React.useState(false);
   const [showDelete, setShowDelete] = React.useState(false);
   const [confirmDeleteText, setConfirmDeleteText] = React.useState("");
+  const [showDeleteAccount, setShowDeleteAccount] = React.useState(false);
+  const [confirmDeleteAccountEmail, setConfirmDeleteAccountEmail] = React.useState("");
+  const [deletingAccount, setDeletingAccount] = React.useState(false);
+  const [accountDeletionEmailSent, setAccountDeletionEmailSent] = React.useState(false);
+  const [accountDeletionLinkTtlMinutes, setAccountDeletionLinkTtlMinutes] =
+    React.useState(30);
+  const [deleteAccountError, setDeleteAccountError] = React.useState<string | null>(null);
   const [savingBusiness, setSavingBusiness] = React.useState(false);
   const [savingProfile, setSavingProfile] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
@@ -71,6 +79,8 @@ export function SettingsTab({
   const [health, setHealth] = React.useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = React.useState<string | null>(null);
   const [checkingHealth, setCheckingHealth] = React.useState(true);
+  const deleteAccountEmailMatches =
+    confirmDeleteAccountEmail.trim().toLowerCase() === email.trim().toLowerCase();
 
   const checkHealth = React.useCallback(async () => {
     setCheckingHealth(true);
@@ -184,6 +194,27 @@ export function SettingsTab({
       setError(err instanceof Error ? err.message : t("Unable to delete business."));
     } finally {
       setDeleting(false);
+    }
+  }
+
+  async function handleRequestAccountDeletionConfirmation() {
+    if (!deleteAccountEmailMatches) return;
+    setDeletingAccount(true);
+    setDeleteAccountError(null);
+    setAccountDeletionEmailSent(false);
+    try {
+      const result = await api.requestAccountDeletionConfirmation(
+        token,
+        confirmDeleteAccountEmail.trim()
+      );
+      setAccountDeletionLinkTtlMinutes(result.expires_in_minutes);
+      setAccountDeletionEmailSent(true);
+    } catch (err) {
+      setDeleteAccountError(
+        err instanceof Error ? err.message : t("Unable to send confirmation email.")
+      );
+    } finally {
+      setDeletingAccount(false);
     }
   }
 
@@ -534,6 +565,97 @@ export function SettingsTab({
             </div>
           </div>
         )}
+        <div className="mt-6 space-y-4 border-t border-destructive/20 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="max-w-2xl text-sm text-muted-foreground">
+              {t("Permanently delete your account, businesses, transactions, and receipts. This cannot be undone.")}
+            </p>
+            {!showDeleteAccount ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDeleteAccount(true);
+                  setConfirmDeleteAccountEmail("");
+                  setDeleteAccountError(null);
+                  setAccountDeletionEmailSent(false);
+                }}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-destructive px-4 text-xs font-semibold text-destructive-foreground"
+              >
+                <Trash2 className="h-4 w-4" /> {t("Disband account")}
+              </button>
+            ) : null}
+          </div>
+          {showDeleteAccount ? (
+            <div className="space-y-4 rounded-2xl border border-destructive/30 bg-destructive/[0.04] p-4 sm:p-5">
+              {deleteAccountError ? (
+                <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                  {deleteAccountError}
+                </div>
+              ) : null}
+              {accountDeletionEmailSent ? (
+                <div role="status" className="rounded-xl border border-primary/30 bg-accent px-4 py-3 text-sm text-accent-foreground">
+                  {t("Confirmation email sent. Open the link in your inbox to complete account deletion.")}
+                  <p className="mt-1">
+                    {t("This link expires in {minutes} minutes.", {
+                      minutes: accountDeletionLinkTtlMinutes,
+                    })}
+                  </p>
+                </div>
+              ) : null}
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                  <AlertTriangle className="size-4" />
+                </span>
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-destructive">
+                    {t("Permanently delete your account, businesses, transactions, and receipts. This cannot be undone.")}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {t("Type your account email to confirm permanent deletion.")}
+                  </p>
+                  <p className="break-all text-sm font-semibold">{email}</p>
+                </div>
+              </div>
+              <input
+                type="email"
+                autoComplete="email"
+                value={confirmDeleteAccountEmail}
+                onChange={(event) => {
+                  setConfirmDeleteAccountEmail(event.target.value);
+                  setAccountDeletionEmailSent(false);
+                  setDeleteAccountError(null);
+                }}
+                placeholder={email}
+                aria-label={t("Type your account email to confirm permanent deletion.")}
+                className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm outline-none focus-visible:border-destructive focus-visible:ring-[3px] focus-visible:ring-destructive/20"
+              />
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={!deleteAccountEmailMatches || deletingAccount}
+                  onClick={() => void handleRequestAccountDeletionConfirmation()}
+                  className="inline-flex h-10 items-center gap-2 rounded-xl border border-destructive px-4 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                >
+                  {deletingAccount ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                  {deletingAccount ? t("Sending confirmation email...") : t("Send confirmation email")}
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingAccount}
+                  onClick={() => {
+                    setShowDeleteAccount(false);
+                    setConfirmDeleteAccountEmail("");
+                    setDeleteAccountError(null);
+                    setAccountDeletionEmailSent(false);
+                  }}
+                  className="h-10 rounded-xl border border-input bg-card px-4 text-xs font-semibold disabled:opacity-50"
+                >
+                  {t("Cancel")}
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
       </section>
     </div>
   );

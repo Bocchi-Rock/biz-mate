@@ -18,6 +18,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 function OnboardingForm() {
   const { t } = useT();
@@ -126,18 +133,18 @@ function OnboardingForm() {
 
           <div className="space-y-2">
             <Label htmlFor="businessType">{t("Business type")}</Label>
-            <select
-              id="businessType"
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value)}
-              className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
-            >
+            <Select value={selectedType} onValueChange={setSelectedType}>
+              <SelectTrigger id="businessType" aria-label={t("Business type")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
               {BUSINESS_TYPES.map((type) => (
-                <option key={type} value={type}>
+                <SelectItem key={type} value={type}>
                   {t(type)}
-                </option>
+                </SelectItem>
               ))}
-            </select>
+              </SelectContent>
+            </Select>
           </div>
 
           {selectedType === "Other Small Business" ? (
@@ -156,18 +163,18 @@ function OnboardingForm() {
 
           <div className="space-y-2">
             <Label htmlFor="currency">{t("Currency")}</Label>
-            <select
-              id="currency"
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
-            >
+            <Select value={currency} onValueChange={setCurrency}>
+              <SelectTrigger id="currency" aria-label={t("Currency")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
               {SUPPORTED_CURRENCIES.map((item) => (
-                <option key={item.code} value={item.code}>
+                <SelectItem key={item.code} value={item.code}>
                   {t(item.label)}
-                </option>
+                </SelectItem>
               ))}
-            </select>
+              </SelectContent>
+            </Select>
           </div>
 
           <Button type="submit" className="w-full" disabled={loading}>

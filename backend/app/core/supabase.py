@@ -233,6 +233,33 @@ class SupabaseClient:
                 f"Supabase Auth delete error ({response.status_code}): {response.text}"
             )
 
+    async def update_auth_user_password(self, *, user_id: str, password: str) -> None:
+        """Update a user's password through the Supabase Auth Admin API."""
+        endpoint = f"{self.base_url}/auth/v1/admin/users/{user_id}"
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                response = await client.put(
+                    endpoint,
+                    headers=self._headers(),
+                    json={"password": password},
+                )
+        except httpx.HTTPError as exc:
+            raise UpstreamServiceError(f"Unable to reach Supabase Auth: {exc}") from exc
+
+        if response.status_code in (400, 422):
+            message = response.text
+            try:
+                err_json = response.json()
+                message = err_json.get("msg") or err_json.get("message") or message
+            except ValueError:
+                pass
+            raise AppError(message, status_code=400, code="bad_request")
+
+        if response.status_code >= 400:
+            raise UpstreamServiceError(
+                f"Supabase Auth password update error ({response.status_code}): {response.text}"
+            )
+
     async def select(
         self,
         table: str,

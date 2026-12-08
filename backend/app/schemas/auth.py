@@ -2,12 +2,28 @@
 
 from pydantic import BaseModel, Field, field_validator
 
+PASSWORD_REQUIREMENT = (
+    "Use at least 8 characters, including an uppercase letter, "
+    "a lowercase letter, and a number."
+)
+
 
 def _validate_clean_email(value: str) -> str:
     cleaned = value.strip().lower()
     if "@" not in cleaned or "." not in cleaned.split("@")[-1]:
         raise ValueError("Enter a valid email address.")
     return cleaned
+
+
+def _validate_password(value: str) -> str:
+    if (
+        len(value) < 8
+        or not any(char.isupper() for char in value)
+        or not any(char.islower() for char in value)
+        or not any(char.isdigit() for char in value)
+    ):
+        raise ValueError(PASSWORD_REQUIREMENT)
+    return value
 
 
 def _validate_clean_full_name(value: str) -> str:
@@ -38,7 +54,7 @@ class RegisterRequest(BaseModel):
 
     full_name: str = Field(..., min_length=1, max_length=120)
     email: str = Field(..., min_length=3, max_length=254)
-    password: str = Field(..., min_length=6, max_length=128)
+    password: str = Field(..., min_length=8, max_length=128)
     redirect_url: str | None = Field(default=None, max_length=300)
 
     @field_validator("full_name")
@@ -51,10 +67,56 @@ class RegisterRequest(BaseModel):
     def clean_email(cls, value: str) -> str:
         return _validate_clean_email(value)
 
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: str) -> str:
+        return _validate_password(value)
+
     @field_validator("redirect_url")
     @classmethod
     def clean_redirect_url(cls, value: str | None) -> str | None:
         return _validate_optional_redirect_url(value)
+
+
+class PasswordUpdateRequest(BaseModel):
+    """Validated new password for an authenticated account."""
+
+    password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: str) -> str:
+        return _validate_password(value)
+
+
+class PasswordUpdateResponse(BaseModel):
+    updated: bool
+
+
+class AccountDeletionRequest(BaseModel):
+    """Email address confirmation required before sending a deletion link."""
+
+    confirm_email: str = Field(..., min_length=3, max_length=254)
+
+    @field_validator("confirm_email")
+    @classmethod
+    def clean_confirm_email(cls, value: str) -> str:
+        return _validate_clean_email(value)
+
+
+class AccountDeletionConfirmationResponse(BaseModel):
+    sent: bool
+    expires_in_minutes: int
+
+
+class AccountDeletionConfirmRequest(BaseModel):
+    """Signed email-link token required to permanently delete an account."""
+
+    token: str = Field(..., min_length=1, max_length=4096)
+
+
+class AccountDeletionConfirmResponse(BaseModel):
+    deleted: bool
 
 
 class RegisterResponse(BaseModel):

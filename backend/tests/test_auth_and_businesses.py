@@ -2,17 +2,20 @@
 
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import jwt
 
 from app.core.config import Settings, get_settings
+from app.core.exceptions import UpstreamServiceError
 from app.core.supabase import get_supabase_client
 from app.main import create_app
 from app.services.email import get_email_service
 
 TEST_JWT_SECRET = "test-super-secret-jwt-key-at-least-32-chars"
+TEST_SERVICE_ROLE_KEY = "test-service-role-key-at-least-32-chars"
 USER_A_ID = "11111111-1111-1111-1111-111111111111"
 USER_B_ID = "22222222-2222-2222-2222-222222222222"
 
@@ -64,6 +67,24 @@ class FakeEmailService:
             }
         )
 
+    async def send_account_deletion_email(
+        self,
+        *,
+        to_email: str,
+        confirmation_url: str,
+        expires_in_minutes: int,
+        logo_url: str = "",
+    ) -> None:
+        self.sent_emails.append(
+            {
+                "kind": "account_deletion",
+                "to_email": to_email,
+                "confirmation_url": confirmation_url,
+                "expires_in_minutes": str(expires_in_minutes),
+                "logo_url": logo_url,
+            }
+        )
+
 
 class FakeSupabaseClient:
     """In-memory stub simulating Supabase PostgREST & Auth Admin operations."""
@@ -78,6 +99,8 @@ class FakeSupabaseClient:
         self.documents: list[dict[str, Any]] = list(initial_documents or [])
         self.auth_users: dict[str, dict[str, Any]] = {}
         self.deleted_storage_paths: list[str] = []
+        self.updated_passwords: dict[str, str] = {}
+        self.fail_storage_deletion = False
 
     async def select(
         self,
@@ -173,6 +196,8 @@ class FakeSupabaseClient:
         return deleted
 
     async def delete_storage_object(self, *, bucket: str, object_path: str) -> None:
+        if self.fail_storage_deletion:
+            raise UpstreamServiceError("Receipt cleanup failed.")
         self.deleted_storage_paths.append(f"{bucket}/{object_path}")
 
     async def create_confirmed_user(
@@ -230,6 +255,19 @@ class FakeSupabaseClient:
         self.auth_users = {
             k: v for k, v in self.auth_users.items() if v["id"] != user_id
         }
+        self.profiles.pop(user_id, None)
+        deleted_business_ids = {
+            row["id"] for row in self.businesses if row["owner_id"] == user_id
+        }
+        self.businesses = [
+            row for row in self.businesses if row["owner_id"] != user_id
+        ]
+        self.documents = [
+            row for row in self.documents if row["business_id"] not in deleted_business_ids
+        ]
+
+    async def update_auth_user_password(self, *, user_id: str, password: str) -> None:
+        self.updated_passwords[user_id] = password
 
 
 def _make_token(
@@ -267,7 +305,7 @@ def _build_test_client(
         frontend_origin="http://localhost:3000",
         supabase_url="https://example.supabase.co",
         supabase_anon_key="anon-key",
-        supabase_service_role_key="service-role-key",
+        supabase_service_role_key=TEST_SERVICE_ROLE_KEY,
         supabase_jwt_secret=TEST_JWT_SECRET,
         resend_api_key="re_test_key" if email_configured else "",
     )
@@ -489,7 +527,7 @@ def test_register_debug_true_skips_resend_verification() -> None:
         json={
             "full_name": "Kasun Perera",
             "email": "kasun@lankamart.lk",
-            "password": "password123",
+            "password": "Password123!",
         },
     )
     assert res.status_code == 201
@@ -508,7 +546,7 @@ def test_register_debug_false_sends_resend_verification_and_supports_resend() ->
         json={
             "full_name": "Nimali Silva",
             "email": "nimali@lankamart.lk",
-            "password": "password123",
+            "password": "Password123!",
         },
     )
     assert res.status_code == 201
@@ -526,6 +564,144 @@ def test_register_debug_false_sends_resend_verification_and_supports_resend() ->
     assert resend.json()["sent"] is True
     assert len(fake_email.sent_emails) == 2
     assert "type=magiclink" in fake_email.sent_emails[1]["verify_url"]
+
+
+def test_register_rejects_password_without_required_character_classes() -> None:
+    client, fake_db, _ = _build_test_client(debug=True)
+
+    response = client.post(
+        "/auth/register",
+        json={
+            "full_name": "Test Owner",
+            "email": "test@lankamart.lk",
+            "password": "password123",
+        },
+    )
+
+    assert response.status_code == 422
+    assert "uppercase letter" in response.json()["errors"][0]["msg"]
+    assert fake_db.auth_users == {}
+
+
+def test_authenticated_password_update_enforces_policy() -> None:
+    client, fake_db, _ = _build_test_client()
+    token = _make_token(USER_A_ID)
+
+    invalid = client.patch(
+        "/auth/password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"password": "password123"},
+    )
+    assert invalid.status_code == 422
+
+    valid = client.patch(
+        "/auth/password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"password": "Password123!"},
+    )
+    assert valid.status_code == 200
+    assert valid.json() == {"updated": True}
+    assert fake_db.updated_passwords[USER_A_ID] == "Password123!"
+
+
+def test_account_deletion_requires_email_link_and_cleans_receipts() -> None:
+    business_id = str(uuid4())
+    business = {
+        "id": business_id,
+        "owner_id": USER_A_ID,
+        "business_name": "Test Shop",
+        "business_type": "Retail",
+        "currency": "LKR",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    document = {
+        "id": str(uuid4()),
+        "business_id": business_id,
+        "file_path": f"{business_id}/receipt.png",
+    }
+    client, fake_db, fake_email = _build_test_client(
+        initial_businesses=[business],
+        initial_documents=[document],
+    )
+    fake_db.profiles[USER_A_ID] = {
+        "id": USER_A_ID,
+        "full_name": "Owner",
+        "email": "owner@lankamart.lk",
+    }
+    fake_db.auth_users["owner@lankamart.lk"] = {"id": USER_A_ID}
+    token = _make_token(USER_A_ID)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    mismatch = client.post(
+        "/auth/account/delete-confirmation",
+        headers=headers,
+        json={"confirm_email": "other@lankamart.lk"},
+    )
+    assert mismatch.status_code == 400
+    assert fake_db.auth_users["owner@lankamart.lk"]["id"] == USER_A_ID
+    assert fake_db.deleted_storage_paths == []
+
+    requested = client.post(
+        "/auth/account/delete-confirmation",
+        headers=headers,
+        json={"confirm_email": "OWNER@LANKAMART.LK"},
+    )
+    assert requested.status_code == 200
+    assert requested.json() == {"sent": True, "expires_in_minutes": 30}
+    assert fake_db.auth_users["owner@lankamart.lk"]["id"] == USER_A_ID
+    assert fake_db.deleted_storage_paths == []
+    assert fake_email.sent_emails[0]["kind"] == "account_deletion"
+    assert fake_email.sent_emails[0]["to_email"] == "owner@lankamart.lk"
+
+    confirmation_url = fake_email.sent_emails[0]["confirmation_url"]
+    token = parse_qs(urlparse(confirmation_url).fragment)["token"][0]
+
+    invalid_link = client.post(
+        "/auth/account/confirm-deletion",
+        json={"token": "invalid-token"},
+    )
+    assert invalid_link.status_code == 400
+    assert fake_db.auth_users["owner@lankamart.lk"]["id"] == USER_A_ID
+
+    expired_token = jwt.encode(
+        {
+            "sub": USER_A_ID,
+            "email": "owner@lankamart.lk",
+            "purpose": "account_deletion",
+            "aud": "bizmate-account-deletion",
+            "exp": datetime.now(timezone.utc) - timedelta(minutes=1),
+        },
+        TEST_SERVICE_ROLE_KEY,
+        algorithm="HS256",
+    )
+    expired_link = client.post(
+        "/auth/account/confirm-deletion",
+        json={"token": expired_token},
+    )
+    assert expired_link.status_code == 400
+    assert fake_db.auth_users["owner@lankamart.lk"]["id"] == USER_A_ID
+
+    fake_db.fail_storage_deletion = True
+    cleanup_failure = client.post(
+        "/auth/account/confirm-deletion",
+        json={"token": token},
+    )
+    assert cleanup_failure.status_code == 502
+    assert fake_db.auth_users["owner@lankamart.lk"]["id"] == USER_A_ID
+    assert fake_db.deleted_storage_paths == []
+
+    fake_db.fail_storage_deletion = False
+    deleted = client.post(
+        "/auth/account/confirm-deletion",
+        json={"token": token},
+    )
+    assert deleted.status_code == 200
+    assert deleted.json() == {"deleted": True}
+    assert fake_db.auth_users == {}
+    assert fake_db.profiles == {}
+    assert fake_db.businesses == []
+    assert fake_db.documents == []
+    assert fake_db.deleted_storage_paths == [f"receipts/{document['file_path']}"]
 
 
 def test_profile_get_and_patch() -> None:
@@ -594,7 +770,7 @@ def test_native_deep_link_redirect_url_and_untrusted_origin_rejection() -> None:
         json={
             "full_name": "Mobile Owner",
             "email": "mobile@lankamart.lk",
-            "password": "password123",
+            "password": "Password123!",
             "redirect_url": "bizmate://auth/confirm",
         },
     )
@@ -608,7 +784,7 @@ def test_native_deep_link_redirect_url_and_untrusted_origin_rejection() -> None:
         json={
             "full_name": "Attacker",
             "email": "attacker@lankamart.lk",
-            "password": "password123",
+            "password": "Password123!",
             "redirect_url": "https://evil.example/phish",
         },
     )

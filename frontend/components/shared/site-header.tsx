@@ -58,9 +58,6 @@ export function SiteHeader() {
             <BizMateLogo size="sm" iconOnly className="md:hidden" />
             <BizMateLogo size="md" className="hidden md:flex" />
           </Link>
-          <Badge variant="default" className="hidden md:inline-flex">
-            {t("LKR Ready")}
-          </Badge>
         </div>
 
         <div className="flex min-w-0 shrink items-center justify-end gap-1.5 sm:gap-2.5">

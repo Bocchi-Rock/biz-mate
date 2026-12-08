@@ -11,7 +11,8 @@ import {
   TextInput,
   View,
 } from "react-native";
-import type { AppLanguage } from "@bizmate/shared";
+import { Ionicons } from "@expo/vector-icons";
+import { isStrongPassword, PASSWORD_REQUIREMENT, type AppLanguage } from "@bizmate/shared";
 import { api } from "../lib/api";
 import { translateMobileText } from "../lib/i18n";
 import { getSupabaseClient, isSupabaseConfigured } from "../lib/supabase";
@@ -34,6 +35,7 @@ export function AuthScreen({
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -59,8 +61,8 @@ export function AuthScreen({
         return;
       }
       if (mode === "register") {
-        if (password.length < 6) {
-          setError(t("Password must be at least 6 characters."));
+        if (!isStrongPassword(password)) {
+          setError(t(PASSWORD_REQUIREMENT));
           return;
         }
         const res = await api.registerAccount({
@@ -189,14 +191,37 @@ export function AuthScreen({
 
           {mode !== "forgot" ? (
             <>
-              <TextInput
-                placeholder={t("Password")}
-                placeholderTextColor={palette.muted}
-                secureTextEntry
-                value={password}
-                onChangeText={setPassword}
-                style={[styles.input, { borderColor: palette.border, color: palette.text }]}
-              />
+              <View style={styles.passwordInput}>
+                <TextInput
+                  placeholder={t("Password")}
+                  placeholderTextColor={palette.muted}
+                  secureTextEntry={!showPassword}
+                  value={password}
+                  onChangeText={setPassword}
+                  style={[
+                    styles.input,
+                    styles.passwordTextInput,
+                    { borderColor: palette.border, color: palette.text },
+                  ]}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t(showPassword ? "Hide password" : "Show password")}
+                  onPress={() => setShowPassword((visible) => !visible)}
+                  style={styles.passwordReveal}
+                >
+                  <Ionicons
+                    name={showPassword ? "eye-off-outline" : "eye-outline"}
+                    size={19}
+                    color={palette.muted}
+                  />
+                </Pressable>
+              </View>
+              {mode === "register" ? (
+                <Text style={{ color: palette.muted, fontSize: 11, marginBottom: 12 }}>
+                  {t(PASSWORD_REQUIREMENT)}
+                </Text>
+              ) : null}
               {mode === "login" ? (
                 <Pressable onPress={() => setMode("forgot")} style={{ alignSelf: "flex-end", marginBottom: 12 }}>
                   <Text style={{ color: palette.primary, fontSize: 12, fontWeight: "600" }}>
@@ -244,5 +269,8 @@ const styles = StyleSheet.create({
   tab: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 8 },
   alert: { borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 12 },
   input: { height: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, marginBottom: 12, fontSize: 14 },
+  passwordInput: { position: "relative" },
+  passwordTextInput: { paddingRight: 46 },
+  passwordReveal: { position: "absolute", right: 12, top: 0, bottom: 12, justifyContent: "center" },
   button: { height: 48, borderRadius: 12, alignItems: "center", justifyContent: "center" },
 });

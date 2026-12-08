@@ -66,6 +66,13 @@ export function SettingsScreen({
   const [showNewForm, setShowNewForm] = React.useState(false);
   const [showDelete, setShowDelete] = React.useState(false);
   const [deleteText, setDeleteText] = React.useState("");
+  const [showDeleteAccount, setShowDeleteAccount] = React.useState(false);
+  const [deleteAccountEmail, setDeleteAccountEmail] = React.useState("");
+  const [deletingAccount, setDeletingAccount] = React.useState(false);
+  const [accountDeletionEmailSent, setAccountDeletionEmailSent] = React.useState(false);
+  const [accountDeletionLinkTtlMinutes, setAccountDeletionLinkTtlMinutes] =
+    React.useState(30);
+  const [deleteAccountError, setDeleteAccountError] = React.useState<string | null>(null);
   const [savingBusiness, setSavingBusiness] = React.useState(false);
   const [savingProfile, setSavingProfile] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
@@ -75,6 +82,8 @@ export function SettingsScreen({
   const [health, setHealth] = React.useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = React.useState<string | null>(null);
   const [checkingHealth, setCheckingHealth] = React.useState(true);
+  const deleteAccountEmailMatches =
+    deleteAccountEmail.trim().toLowerCase() === email.trim().toLowerCase();
 
   const checkHealth = React.useCallback(async () => {
     setCheckingHealth(true);
@@ -178,6 +187,27 @@ export function SettingsScreen({
       setError(err instanceof Error ? err.message : t("Unable to delete business."));
     } finally {
       setDeleting(false);
+    }
+  }
+
+  async function requestDeleteAccountConfirmation() {
+    if (!deleteAccountEmailMatches) return;
+    setDeletingAccount(true);
+    setDeleteAccountError(null);
+    setAccountDeletionEmailSent(false);
+    try {
+      const result = await api.requestAccountDeletionConfirmation(
+        token,
+        deleteAccountEmail.trim()
+      );
+      setAccountDeletionLinkTtlMinutes(result.expires_in_minutes);
+      setAccountDeletionEmailSent(true);
+    } catch (err) {
+      setDeleteAccountError(
+        err instanceof Error ? err.message : t("Unable to send confirmation email.")
+      );
+    } finally {
+      setDeletingAccount(false);
     }
   }
 
@@ -494,6 +524,97 @@ export function SettingsScreen({
             </View>
           </View>
         )}
+        <View style={{ marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: `${palette.danger}33`, gap: 12 }}>
+          <Text style={{ color: palette.muted, fontSize: 12 }}>
+            {t("Permanently delete your account, businesses, transactions, and receipts. This cannot be undone.")}
+          </Text>
+          {!showDeleteAccount ? (
+            <Pressable
+              onPress={() => {
+                setShowDeleteAccount(true);
+                setDeleteAccountEmail("");
+                setDeleteAccountError(null);
+                setAccountDeletionEmailSent(false);
+              }}
+              style={[styles.button, { backgroundColor: palette.danger }]}
+            >
+              <Text style={{ color: "#ffffff", fontWeight: "700", fontSize: 12 }}>{t("Disband account")}</Text>
+            </Pressable>
+          ) : (
+            <View style={[styles.dangerPanel, { borderColor: `${palette.danger}66`, backgroundColor: palette.secondary }]}>
+              {deleteAccountError ? (
+                <Text accessibilityRole="alert" style={{ color: palette.danger, fontSize: 12 }}>
+                  {deleteAccountError}
+                </Text>
+              ) : null}
+              {accountDeletionEmailSent ? (
+                <Text accessibilityRole="text" style={{ color: palette.primary, fontSize: 12 }}>
+                  {t("Confirmation email sent. Open the link in your inbox to complete account deletion.")}
+                  {" "}{t("This link expires in {minutes} minutes.", {
+                    minutes: accountDeletionLinkTtlMinutes,
+                  })}
+                </Text>
+              ) : null}
+              <View style={styles.dangerMessage}>
+                <Ionicons name="warning-outline" size={18} color={palette.danger} />
+                <Text style={{ color: palette.danger, fontSize: 12, fontWeight: "700", flex: 1 }}>
+                  {t("Permanently delete your account, businesses, transactions, and receipts. This cannot be undone.")}
+                </Text>
+              </View>
+              <Text style={{ color: palette.muted, fontSize: 12 }}>
+                {t("Type your account email to confirm permanent deletion.")}
+              </Text>
+              <Text style={{ color: palette.text, fontSize: 12, fontWeight: "700" }}>{email}</Text>
+              <TextInput
+                accessibilityLabel={t("Type your account email to confirm permanent deletion.")}
+                autoCapitalize="none"
+                autoComplete="email"
+                keyboardType="email-address"
+                placeholder={email}
+                placeholderTextColor={palette.muted}
+                value={deleteAccountEmail}
+                onChangeText={(value) => {
+                  setDeleteAccountEmail(value);
+                  setAccountDeletionEmailSent(false);
+                  setDeleteAccountError(null);
+                }}
+                style={[styles.input, inputStyle, { backgroundColor: palette.card }]}
+              />
+              <View style={styles.buttonRow}>
+                <Pressable
+                  disabled={!deleteAccountEmailMatches || deletingAccount}
+                  onPress={() => void requestDeleteAccountConfirmation()}
+                  style={[styles.outlineButton, { flex: 1, borderColor: palette.danger, opacity: deleteAccountEmailMatches ? 1 : 0.5 }]}
+                >
+                  {deletingAccount ? (
+                    <>
+                      <ActivityIndicator color={palette.danger} />
+                      <Text style={{ color: palette.danger, textAlign: "center", fontSize: 11, fontWeight: "700" }}>
+                        {t("Sending confirmation email...")}
+                      </Text>
+                    </>
+                  ) : (
+                    <Text style={{ color: palette.danger, textAlign: "center", fontSize: 11, fontWeight: "700" }}>
+                      {t("Send confirmation email")}
+                    </Text>
+                  )}
+                </Pressable>
+                <Pressable
+                  disabled={deletingAccount}
+                  onPress={() => {
+                    setShowDeleteAccount(false);
+                    setDeleteAccountEmail("");
+                    setDeleteAccountError(null);
+                    setAccountDeletionEmailSent(false);
+                  }}
+                  style={[styles.outlineButton, { borderColor: palette.border }]}
+                >
+                  <Text style={{ color: palette.text, fontSize: 11 }}>{t("Cancel")}</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+        </View>
       </View>
 
       <Pressable onPress={onSignOut} style={[styles.button, { backgroundColor: palette.danger }]}>

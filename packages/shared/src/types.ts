@@ -202,6 +202,19 @@ export interface ProfileUpdateInput {
   full_name: string;
 }
 
+export interface PasswordUpdateResult {
+  updated: boolean;
+}
+
+export interface AccountDeletionConfirmationResult {
+  sent: boolean;
+  expires_in_minutes: number;
+}
+
+export interface AccountDeletionResult {
+  deleted: boolean;
+}
+
 export interface RegisterPayload {
   full_name: string;
   email: string;

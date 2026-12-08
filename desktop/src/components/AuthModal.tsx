@@ -1,6 +1,6 @@
 import * as React from "react";
-import { ArrowRight, KeyRound, Loader2, Mail, Moon, Sun } from "lucide-react";
-import type { AppLanguage } from "@bizmate/shared";
+import { ArrowRight, Eye, EyeOff, KeyRound, Loader2, Mail, Moon, Sun } from "lucide-react";
+import { isStrongPassword, PASSWORD_REQUIREMENT, type AppLanguage } from "@bizmate/shared";
 import { api } from "@/lib/api";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import { translateDesktopText, type ThemeMode } from "@/lib/preferences";
@@ -26,6 +26,7 @@ export function AuthModal({
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [resending, setResending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -70,8 +71,8 @@ export function AuthModal({
       setError(t("Desktop environment variables are not configured in desktop/.env."));
       return;
     }
-    if (password.length < 6) {
-      setError(t("Password must be at least 6 characters."));
+    if (!isStrongPassword(password)) {
+      setError(t(PASSWORD_REQUIREMENT));
       return;
     }
     setLoading(true);
@@ -340,16 +341,29 @@ export function AuthModal({
                   </button>
                 ) : null}
               </div>
-              <input
-                id="deskPass"
-                type="password"
-                required
-                minLength={6}
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/25"
-              />
+              <div className="relative">
+                <input
+                  id="deskPass"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={mode === "register" ? 8 : undefined}
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="h-11 w-full rounded-xl border border-input bg-card px-3.5 pr-11 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/25"
+                />
+                <button
+                  type="button"
+                  aria-label={t(showPassword ? "Hide password" : "Show password")}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  className="absolute inset-y-0 right-1 inline-flex w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {mode === "register" ? (
+                <p className="text-xs text-muted-foreground">{t(PASSWORD_REQUIREMENT)}</p>
+              ) : null}
             </div>
           ) : null}
 

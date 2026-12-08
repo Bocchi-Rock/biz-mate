@@ -81,9 +81,6 @@ export default function HomePage() {
           <div className="flex shrink-0 items-center gap-3">
             <BizMateLogo size="sm" iconOnly className="md:hidden" />
             <BizMateLogo size="md" className="hidden md:flex" />
-            <Badge variant="default" className="hidden md:inline-flex">
-              {t("LKR Ready")}
-            </Badge>
           </div>
           <div className="flex min-w-0 shrink items-center justify-end gap-1 sm:gap-2.5">
             <LanguageSwitcher

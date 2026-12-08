@@ -30,11 +30,16 @@ Resends an email verification link via Resend for an unconfirmed account (no-op 
 ### `POST /auth/forgot-password`
 Generates a Supabase `recovery` token and sends a branded password reset email via Resend pointing to `/auth/confirm?type=recovery&next=/reset-password`.
 
+### `POST /auth/account/confirm-deletion`
+Requires the signed 30-minute email-link token in `{"token": "..."}`. On successful confirmation, removes private receipt objects and deletes the Auth user; related profile and business records cascade.
+
 ## Protected Endpoints (Require `Authorization: Bearer <supabase_access_token>`)
 
 ### Owner Profile
 - `GET /auth/me` — Returns the authenticated owner's profile (`id`, `full_name`, `email`).
 - `PATCH /auth/profile` — Updates the owner's `full_name` in `profiles` and Supabase Auth metadata.
+- `PATCH /auth/password` — Updates the authenticated user's password after enforcing the account password requirements.
+- `POST /auth/account/delete-confirmation` — Requires the authenticated account email in `{"confirm_email": "..."}` and sends a 30-minute account deletion link via Resend. The account is not deleted until that email link is confirmed.
 
 ### Businesses
 - `GET /businesses` — Lists all businesses owned by the authenticated user.

@@ -1,5 +1,7 @@
 import type {
   AiTransactionProposal,
+  AccountDeletionConfirmationResult,
+  AccountDeletionResult,
   AppLanguage,
   AssistantChatResponse,
   AssistantChatTurn,
@@ -14,6 +16,7 @@ import type {
   HealthResponse,
   Profile,
   ProfileUpdateInput,
+  PasswordUpdateResult,
   RegisterPayload,
   RegisterResult,
   ResendVerificationResult,
@@ -108,6 +111,26 @@ export function createBizMateApiClient(config: ApiClientConfig) {
         method: "PATCH",
         token,
         body: JSON.stringify(payload),
+      }),
+
+    updateMyPassword: (token: string, password: string) =>
+      apiFetch<PasswordUpdateResult>("/auth/password", {
+        method: "PATCH",
+        token,
+        body: JSON.stringify({ password }),
+      }),
+
+    requestAccountDeletionConfirmation: (token: string, confirmEmail: string) =>
+      apiFetch<AccountDeletionConfirmationResult>("/auth/account/delete-confirmation", {
+        method: "POST",
+        token,
+        body: JSON.stringify({ confirm_email: confirmEmail }),
+      }),
+
+    confirmAccountDeletion: (token: string) =>
+      apiFetch<AccountDeletionResult>("/auth/account/confirm-deletion", {
+        method: "POST",
+        body: JSON.stringify({ token }),
       }),
 
     listBusinesses: (token: string) =>
