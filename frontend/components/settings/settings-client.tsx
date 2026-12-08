@@ -35,6 +35,13 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface SettingsClientProps {
   activeBusiness: Business;
@@ -275,19 +282,21 @@ export function SettingsClient({
 
               <div className="space-y-2">
                 <Label htmlFor="settingsBusinessType">{t("Business Type")}</Label>
-                <select
-                  id="settingsBusinessType"
-                  value={selectedType}
-                  onChange={(e) => setSelectedType(e.target.value)}
-                  className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
-                >
-                  {BUSINESS_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {t(type)}
-                    </option>
-                  ))}
-                  <option value={CUSTOM_TYPE_VALUE}>{t("Custom business type...")}</option>
-                </select>
+                <Select value={selectedType} onValueChange={setSelectedType}>
+                  <SelectTrigger id="settingsBusinessType">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {BUSINESS_TYPES.map((type) => (
+                      <SelectItem key={type} value={type}>
+                        {t(type)}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value={CUSTOM_TYPE_VALUE}>
+                      {t("Custom business type...")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               {selectedType === CUSTOM_TYPE_VALUE ? (
@@ -306,21 +315,21 @@ export function SettingsClient({
 
               <div className="space-y-2">
                 <Label htmlFor="settingsCurrency">{t("Currency")}</Label>
-                <select
-                  id="settingsCurrency"
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
-                >
-                  {SUPPORTED_CURRENCIES.map((item) => (
-                    <option key={item.code} value={item.code}>
-                      {t(item.label)}
-                    </option>
-                  ))}
-                  {!SUPPORTED_CURRENCIES.some((c) => c.code === currency) ? (
-                    <option value={currency}>{currency}</option>
-                  ) : null}
-                </select>
+                <Select value={currency} onValueChange={setCurrency}>
+                  <SelectTrigger id="settingsCurrency">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SUPPORTED_CURRENCIES.map((item) => (
+                      <SelectItem key={item.code} value={item.code}>
+                        {t(item.label)}
+                      </SelectItem>
+                    ))}
+                    {!SUPPORTED_CURRENCIES.some((c) => c.code === currency) ? (
+                      <SelectItem value={currency}>{currency}</SelectItem>
+                    ) : null}
+                  </SelectContent>
+                </Select>
                 <p className="text-xs text-muted-foreground">
                   {t("Changing currency updates display labels without converting existing recorded amounts.")}
                 </p>
@@ -443,35 +452,37 @@ export function SettingsClient({
 
                 <div className="space-y-1.5">
                   <Label htmlFor="newBizType">{t("Business Type")}</Label>
-                  <select
-                    id="newBizType"
-                    value={newBusinessType}
-                    onChange={(e) => setNewBusinessType(e.target.value)}
-                    className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
-                  >
-                    {BUSINESS_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {t(type)}
-                      </option>
-                    ))}
-                    <option value={CUSTOM_TYPE_VALUE}>{t("Custom business type...")}</option>
-                  </select>
+                  <Select value={newBusinessType} onValueChange={setNewBusinessType}>
+                    <SelectTrigger id="newBizType">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {BUSINESS_TYPES.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {t(type)}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value={CUSTOM_TYPE_VALUE}>
+                        {t("Custom business type...")}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-1.5">
                   <Label htmlFor="newBizCurrency">{t("Currency")}</Label>
-                  <select
-                    id="newBizCurrency"
-                    value={newCurrency}
-                    onChange={(e) => setNewCurrency(e.target.value)}
-                    className="flex h-11 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-300 ease-organic focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
-                  >
-                    {SUPPORTED_CURRENCIES.map((item) => (
-                      <option key={item.code} value={item.code}>
-                        {t(item.label)}
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={newCurrency} onValueChange={setNewCurrency}>
+                    <SelectTrigger id="newBizCurrency">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SUPPORTED_CURRENCIES.map((item) => (
+                        <SelectItem key={item.code} value={item.code}>
+                          {t(item.label)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -544,7 +555,7 @@ export function SettingsClient({
       </Card>
 
       {/* Danger Zone — Delete Business */}
-      <Card className="border-destructive/30">
+      <Card className="overflow-hidden border-destructive/30">
         <CardHeader>
           <div className="flex items-center gap-2 text-destructive">
             <AlertTriangle className="h-5 w-5" />
@@ -584,19 +595,38 @@ export function SettingsClient({
               </Button>
             </div>
           ) : (
-            <div className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/50 p-4">
-              <p className="text-sm text-destructive">
-                {t("To confirm deletion of {business} and all its financial records, type its exact name below:", {
-                  business: activeBusiness.business_name,
-                })}
-              </p>
+            <div className="space-y-4 rounded-2xl border border-destructive/30 bg-destructive/[0.04] p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                  <AlertTriangle className="size-4" />
+                </span>
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-destructive">
+                    {t("Delete {business} permanently. This action cannot be undone.", {
+                      business: activeBusiness.business_name,
+                    })}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {t("To confirm deletion of {business} and all its financial records, type its exact name below:", {
+                      business: activeBusiness.business_name,
+                    })}
+                  </p>
+                </div>
+              </div>
+              <div className="rounded-xl border border-destructive/20 bg-card px-3.5 py-2.5">
+                <p className="text-xs font-medium text-muted-foreground">{t("Business Name")}</p>
+                <p className="mt-0.5 break-words text-sm font-semibold text-foreground">
+                  {activeBusiness.business_name}
+                </p>
+              </div>
               <Input
                 aria-label={t("Confirm business name for deletion")}
                 placeholder={activeBusiness.business_name}
                 value={deleteConfirmText}
                 onChange={(e) => setDeleteConfirmText(e.target.value)}
+                className="focus-visible:border-destructive focus-visible:ring-destructive/20"
               />
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2">
                 <Button
                   type="button"
                   variant="destructive"

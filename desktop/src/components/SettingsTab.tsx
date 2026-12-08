@@ -20,6 +20,7 @@ import {
 } from "@bizmate/shared";
 import { api } from "@/lib/api";
 import { translateDesktopText } from "@/lib/preferences";
+import { SettingsSelect } from "./SettingsSelect";
 
 const CUSTOM_TYPE_VALUE = "__custom__";
 
@@ -251,14 +252,15 @@ export function SettingsTab({
           </label>
           <label className="block space-y-2 text-xs font-semibold">
             {t("Business Type")}
-            <select
+            <SettingsSelect
+              label={t("Business Type")}
               value={selectedType}
-              onChange={(event) => setSelectedType(event.target.value)}
-              className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm font-normal"
-            >
-              {BUSINESS_TYPES.map((type) => <option key={type}>{t(type)}</option>)}
-              <option value={CUSTOM_TYPE_VALUE}>{t("Custom business type...")}</option>
-            </select>
+              onChange={setSelectedType}
+              options={[
+                ...BUSINESS_TYPES.map((type) => ({ value: type, label: t(type) })),
+                { value: CUSTOM_TYPE_VALUE, label: t("Custom business type...") },
+              ]}
+            />
           </label>
           {selectedType === CUSTOM_TYPE_VALUE ? (
             <label className="block space-y-2 text-xs font-semibold">
@@ -275,18 +277,20 @@ export function SettingsTab({
           ) : null}
           <label className="block space-y-2 text-xs font-semibold">
             {t("Currency")}
-            <select
+            <SettingsSelect
+              label={t("Currency")}
               value={currency}
-              onChange={(event) => setCurrency(event.target.value)}
-              className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm font-normal"
-            >
-              {SUPPORTED_CURRENCIES.map((item) => (
-                <option key={item.code} value={item.code}>{t(item.label)}</option>
-              ))}
-              {!SUPPORTED_CURRENCIES.some((item) => item.code === currency) ? (
-                <option value={currency}>{currency}</option>
-              ) : null}
-            </select>
+              onChange={setCurrency}
+              options={[
+                ...SUPPORTED_CURRENCIES.map((item) => ({
+                  value: item.code,
+                  label: t(item.label),
+                })),
+                ...(!SUPPORTED_CURRENCIES.some((item) => item.code === currency)
+                  ? [{ value: currency, label: currency }]
+                  : []),
+              ]}
+            />
             <span className="block text-xs font-normal text-muted-foreground">
               {t("Changing currency updates display labels without converting existing recorded amounts.")}
             </span>
@@ -375,26 +379,27 @@ export function SettingsTab({
               </label>
               <label className="space-y-1.5 text-xs font-semibold">
                 {t("Business Type")}
-                <select
+                <SettingsSelect
+                  label={t("Business Type")}
                   value={newBusinessType}
-                  onChange={(event) => setNewBusinessType(event.target.value)}
-                  className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm font-normal"
-                >
-                  {BUSINESS_TYPES.map((type) => <option key={type}>{t(type)}</option>)}
-                  <option value={CUSTOM_TYPE_VALUE}>{t("Custom business type...")}</option>
-                </select>
+                  onChange={setNewBusinessType}
+                  options={[
+                    ...BUSINESS_TYPES.map((type) => ({ value: type, label: t(type) })),
+                    { value: CUSTOM_TYPE_VALUE, label: t("Custom business type...") },
+                  ]}
+                />
               </label>
               <label className="space-y-1.5 text-xs font-semibold">
                 {t("Currency")}
-                <select
+                <SettingsSelect
+                  label={t("Currency")}
                   value={newCurrency}
-                  onChange={(event) => setNewCurrency(event.target.value)}
-                  className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm font-normal"
-                >
-                  {SUPPORTED_CURRENCIES.map((item) => (
-                    <option key={item.code} value={item.code}>{t(item.label)}</option>
-                  ))}
-                </select>
+                  onChange={setNewCurrency}
+                  options={SUPPORTED_CURRENCIES.map((item) => ({
+                    value: item.code,
+                    label: t(item.label),
+                  }))}
+                />
               </label>
             </div>
             {newBusinessType === CUSTOM_TYPE_VALUE ? (
@@ -478,18 +483,34 @@ export function SettingsTab({
             </button>
           </div>
         ) : (
-          <div className="mt-4 space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-            <p className="text-sm text-destructive">
-              {t("To confirm deletion of {business} and all its financial records, type its exact name below:", { business: activeBusiness.business_name })}
-            </p>
-            <input
-              value={confirmDeleteText}
-              onChange={(event) => setConfirmDeleteText(event.target.value)}
-              placeholder={activeBusiness.business_name}
-              aria-label={t("Confirm business name for deletion")}
-              className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm"
-            />
-            <div className="flex flex-wrap gap-2">
+          <div className="mt-4 space-y-4 rounded-2xl border border-destructive/30 bg-destructive/[0.04] p-4 sm:p-5">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                <AlertTriangle className="size-4" />
+              </span>
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-destructive">
+                  {t("Delete {business} permanently. This action cannot be undone.", {
+                    business: activeBusiness.business_name,
+                  })}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {t("To confirm deletion of {business} and all its financial records, type its exact name below:", { business: activeBusiness.business_name })}
+                </p>
+              </div>
+            </div>
+            <div className="rounded-xl border border-destructive/20 bg-card px-3.5 py-2.5">
+              <p className="text-xs font-medium text-muted-foreground">{t("Business Name")}</p>
+              <p className="mt-0.5 break-words text-sm font-semibold">{activeBusiness.business_name}</p>
+            </div>
+              <input
+                value={confirmDeleteText}
+                onChange={(event) => setConfirmDeleteText(event.target.value)}
+                placeholder={activeBusiness.business_name}
+                aria-label={t("Confirm business name for deletion")}
+                className="h-11 w-full rounded-xl border border-input bg-card px-4 text-sm outline-none focus-visible:border-destructive focus-visible:ring-[3px] focus-visible:ring-destructive/20"
+              />
+              <div className="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 disabled={deleting || confirmDeleteText.trim() !== activeBusiness.business_name.trim()}

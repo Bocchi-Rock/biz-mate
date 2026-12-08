@@ -190,37 +190,48 @@ export function SettingsScreen({
     customValue: string,
     setCustomValue: (value: string) => void
   ) {
+    const typeOptions = [
+      ...BUSINESS_TYPES.map((type) => ({ value: type, label: t(type) })),
+      { value: CUSTOM_TYPE, label: t("Custom type...") },
+    ];
+
     return (
       <>
         <Text style={[styles.label, { color: palette.text }]}>{t("Business Type")}</Text>
         <View style={styles.chipWrap}>
-          {BUSINESS_TYPES.map((type) => (
-            <Pressable
-              key={type}
-              onPress={() => setValue(type)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: value === type ? palette.accent : palette.secondary,
-                  borderColor: value === type ? palette.primary : palette.border,
-                },
-              ]}
-            >
-              <Text style={{ color: palette.text, fontSize: 11 }}>{t(type)}</Text>
-            </Pressable>
-          ))}
-          <Pressable
-            onPress={() => setValue(CUSTOM_TYPE)}
-            style={[
-              styles.chip,
-              {
-                backgroundColor: value === CUSTOM_TYPE ? palette.accent : palette.secondary,
-                borderColor: value === CUSTOM_TYPE ? palette.primary : palette.border,
-              },
-            ]}
-          >
-            <Text style={{ color: palette.text, fontSize: 11 }}>{t("Custom type...")}</Text>
-          </Pressable>
+          {typeOptions.map((option) => {
+            const selected = value === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                onPress={() => setValue(option.value)}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: selected ? palette.accent : palette.secondary,
+                    borderColor: selected ? palette.primary : palette.border,
+                  },
+                ]}
+              >
+                <View style={styles.chipContent}>
+                  <Text
+                    style={{
+                      color: selected ? palette.accentText : palette.text,
+                      fontSize: 11,
+                      fontWeight: selected ? "700" : "500",
+                    }}
+                  >
+                    {option.label}
+                  </Text>
+                  {selected ? (
+                    <Ionicons name="checkmark-circle" size={14} color={palette.primary} />
+                  ) : null}
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
         {value === CUSTOM_TYPE ? (
           <TextInput
@@ -275,15 +286,39 @@ export function SettingsScreen({
         {renderTypePicker(selectedType, setSelectedType, customType, setCustomType)}
         <Text style={[styles.label, { color: palette.text }]}>{t("Currency")}</Text>
         <View style={styles.chipWrap}>
-          {SUPPORTED_CURRENCIES.map((item) => (
-            <Pressable
-              key={item.code}
-              onPress={() => setCurrency(item.code)}
-              style={[styles.chip, { backgroundColor: currency === item.code ? palette.accent : palette.secondary, borderColor: currency === item.code ? palette.primary : palette.border }]}
-            >
-              <Text style={{ color: palette.text, fontSize: 11, fontWeight: "700" }}>{t(item.label)}</Text>
-            </Pressable>
-          ))}
+          {SUPPORTED_CURRENCIES.map((item) => {
+            const selected = currency === item.code;
+            return (
+              <Pressable
+                key={item.code}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                onPress={() => setCurrency(item.code)}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: selected ? palette.accent : palette.secondary,
+                    borderColor: selected ? palette.primary : palette.border,
+                  },
+                ]}
+              >
+                <View style={styles.chipContent}>
+                  <Text
+                    style={{
+                      color: selected ? palette.accentText : palette.text,
+                      fontSize: 11,
+                      fontWeight: selected ? "700" : "500",
+                    }}
+                  >
+                    {t(item.label)}
+                  </Text>
+                  {selected ? (
+                    <Ionicons name="checkmark-circle" size={14} color={palette.primary} />
+                  ) : null}
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
         <Text style={[styles.help, { color: palette.muted }]}>
           {t("Changing currency updates display labels without converting existing recorded amounts.")}
@@ -342,15 +377,39 @@ export function SettingsScreen({
             {renderTypePicker(newBusinessType, setNewBusinessType, newCustomType, setNewCustomType)}
             <Text style={[styles.label, { color: palette.text }]}>{t("Currency")}</Text>
             <View style={styles.chipWrap}>
-              {SUPPORTED_CURRENCIES.map((item) => (
-                <Pressable
-                  key={item.code}
-                  onPress={() => setNewCurrency(item.code)}
-                  style={[styles.chip, { backgroundColor: newCurrency === item.code ? palette.accent : palette.secondary, borderColor: newCurrency === item.code ? palette.primary : palette.border }]}
-                >
-                  <Text style={{ color: palette.text, fontSize: 11 }}>{t(item.label)}</Text>
-                </Pressable>
-              ))}
+              {SUPPORTED_CURRENCIES.map((item) => {
+                const selected = newCurrency === item.code;
+                return (
+                  <Pressable
+                    key={item.code}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    onPress={() => setNewCurrency(item.code)}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: selected ? palette.accent : palette.secondary,
+                        borderColor: selected ? palette.primary : palette.border,
+                      },
+                    ]}
+                  >
+                    <View style={styles.chipContent}>
+                      <Text
+                        style={{
+                          color: selected ? palette.accentText : palette.text,
+                          fontSize: 11,
+                          fontWeight: selected ? "700" : "500",
+                        }}
+                      >
+                        {t(item.label)}
+                      </Text>
+                      {selected ? (
+                        <Ionicons name="checkmark-circle" size={14} color={palette.primary} />
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
             </View>
             <Pressable disabled={creating} onPress={() => void createBusiness()} style={[styles.button, { backgroundColor: palette.primary }]}>
               {creating ? <ActivityIndicator color={palette.primaryText} /> : (
@@ -381,7 +440,7 @@ export function SettingsScreen({
         })}
       </View>
 
-      <View style={[styles.card, { ...cardStyle, borderColor: palette.danger }]}>
+      <View style={[styles.card, styles.dangerCard, cardStyle, { borderColor: `${palette.danger}66` }]}>
         <View style={styles.headingRow}>
           <Ionicons name="warning-outline" size={18} color={palette.danger} />
           <Text style={[styles.heading, { color: palette.danger }]}>{t("Danger Zone")}</Text>
@@ -398,17 +457,28 @@ export function SettingsScreen({
             <Text style={{ color: "#ffffff", fontWeight: "700", fontSize: 12 }}>{t("Delete business")}</Text>
           </Pressable>
         ) : (
-          <View style={[styles.createBox, { borderColor: palette.danger }]}>
-            <Text style={{ color: palette.danger, fontSize: 12 }}>
-              {t("Type the exact business name to confirm deletion of all financial records.")}
+          <View style={[styles.dangerPanel, { borderColor: `${palette.danger}66`, backgroundColor: palette.secondary }]}>
+            <View style={styles.dangerMessage}>
+              <Ionicons name="warning-outline" size={18} color={palette.danger} />
+              <Text style={{ color: palette.danger, fontSize: 12, fontWeight: "700", flex: 1 }}>
+                {t("Type the exact business name to confirm deletion of all financial records.")}
+              </Text>
+            </View>
+            <Text style={{ color: palette.muted, fontSize: 10, fontWeight: "700" }}>
+              {t("Business Name")}
             </Text>
+            <View style={[styles.businessNameHighlight, { borderColor: `${palette.danger}55`, backgroundColor: palette.card }]}>
+              <Text style={{ color: palette.text, fontSize: 13, fontWeight: "700" }}>
+                {activeBusiness.business_name}
+              </Text>
+            </View>
             <TextInput
               accessibilityLabel={t("Confirm business name for deletion")}
               placeholder={activeBusiness.business_name}
               placeholderTextColor={palette.muted}
               value={deleteText}
               onChangeText={setDeleteText}
-              style={[styles.input, inputStyle]}
+              style={[styles.input, inputStyle, { backgroundColor: palette.card }]}
             />
             <View style={styles.buttonRow}>
               <Pressable
@@ -442,8 +512,13 @@ const styles = StyleSheet.create({
   label: { fontSize: 11, fontWeight: "700", marginBottom: 6, marginTop: 6 },
   help: { fontSize: 10, marginTop: -4, marginBottom: 10 },
   input: { minHeight: 43, borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, marginBottom: 9, fontSize: 13 },
-  chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 8 },
-  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 6 },
+  chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginBottom: 8 },
+  chip: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, paddingVertical: 7 },
+  chipContent: { flexDirection: "row", alignItems: "center", gap: 5 },
+  dangerCard: { borderWidth: 1 },
+  dangerPanel: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 9, marginTop: 4 },
+  dangerMessage: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 2 },
+  businessNameHighlight: { borderWidth: 1, borderRadius: 10, padding: 10 },
   button: { minHeight: 42, borderRadius: 11, alignItems: "center", justifyContent: "center", paddingHorizontal: 12, paddingVertical: 10, marginTop: 6 },
   outlineButton: { borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, paddingVertical: 7 },
   sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8 },

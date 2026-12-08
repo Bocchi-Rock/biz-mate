@@ -16,6 +16,7 @@
         "title": "BizMate AI",
         "width": 1280,
         "height": 820,
+        "dragDropEnabled": false,
         "minWidth": 960,
         "minHeight": 640,
         "resizable": true

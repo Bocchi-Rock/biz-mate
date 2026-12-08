@@ -21,6 +21,22 @@ interface EditableProposal {
   duplicate_warning: string | null;
 }
 
+const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
+const ALLOWED_RECEIPT_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+]);
+const MIME_TYPES_BY_EXTENSION: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  pdf: "application/pdf",
+};
+
 function toEditable(raw: AiTransactionProposal): EditableProposal {
   return {
     document_id: raw.document_id,
@@ -63,9 +79,69 @@ export function CaptureTab({
   const [queue, setQueue] = React.useState<EditableProposal[]>([]);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [isDragging, setIsDragging] = React.useState(false);
   const fileRef = React.useRef<HTMLInputElement | null>(null);
+  const dragDepthRef = React.useRef(0);
 
   const proposal = queue[0] ?? null;
+
+  function handleReceiptFile(file: File | null) {
+    setFile(null);
+    setError(null);
+    if (!file) return;
+
+    const fileType =
+      file.type.toLowerCase() ||
+      MIME_TYPES_BY_EXTENSION[file.name.split(".").pop()?.toLowerCase() ?? ""] ||
+      "";
+
+    if (!ALLOWED_RECEIPT_MIME_TYPES.has(fileType)) {
+      setError(t("Unsupported file format. Upload a PNG, JPG, WebP image or PDF receipt."));
+      return;
+    }
+    if (file.size === 0) {
+      setError(t("The selected file is empty."));
+      return;
+    }
+    if (file.size > MAX_RECEIPT_BYTES) {
+      setError(t("Receipt file exceeds the 5 MB limit."));
+      return;
+    }
+
+    setFile(
+      file.type === fileType
+        ? file
+        : new File([file], file.name, {
+            type: fileType,
+            lastModified: file.lastModified,
+          })
+    );
+  }
+
+  function handleDragEnter(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    dragDepthRef.current += 1;
+    setIsDragging(true);
+  }
+
+  function handleDragLeave(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setIsDragging(false);
+  }
+
+  function handleDrop(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    dragDepthRef.current = 0;
+    setIsDragging(false);
+    const dropped =
+      e.dataTransfer.files[0] ??
+      Array.from(e.dataTransfer.items)
+        .find((item) => item.kind === "file")
+        ?.getAsFile() ??
+      null;
+    handleReceiptFile(dropped);
+  }
 
   function updateCurrent(next: EditableProposal) {
     setQueue((prev) => [next, ...prev.slice(1)]);
@@ -278,20 +354,25 @@ export function CaptureTab({
 
           {mode === "receipt" ? (
             <div
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
+              onDragEnter={handleDragEnter}
+              onDragOver={(e) => {
                 e.preventDefault();
-                const dropped = e.dataTransfer.files?.[0];
-                if (dropped) setFile(dropped);
+                e.dataTransfer.dropEffect = "copy";
               }}
-              className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-input bg-secondary/40 p-8 text-center"
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={`flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors ${
+                isDragging
+                  ? "border-brand bg-accent ring-2 ring-brand/30"
+                  : "border-input bg-secondary/40"
+              }`}
             >
               <input
                 ref={fileRef}
                 type="file"
                 accept="image/png,image/jpeg,image/webp,application/pdf"
                 className="hidden"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => handleReceiptFile(e.target.files?.[0] ?? null)}
               />
               <Upload className="h-6 w-6 text-brand" />
               <p className="text-sm font-medium text-foreground">
