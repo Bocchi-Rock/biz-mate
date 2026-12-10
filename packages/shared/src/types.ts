@@ -211,6 +211,10 @@ export interface AccountDeletionConfirmationResult {
   expires_in_minutes: number;
 }
 
+export interface AccountDeletionStatus {
+  debug: boolean;
+}
+
 export interface AccountDeletionResult {
   deleted: boolean;
 }
@@ -238,6 +242,10 @@ export interface ResendVerificationResult {
 export interface ForgotPasswordResult {
   sent: boolean;
   message: string;
+}
+
+export interface PasswordResetStatus {
+  debug: boolean;
 }
 
 export interface TransactionFilters {

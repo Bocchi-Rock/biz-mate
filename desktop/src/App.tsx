@@ -555,6 +555,7 @@ export function App() {
               email={email}
               initialFullName={fullName}
               onReload={loadWorkspace}
+              onSignOut={handleSignOut}
             />
           ) : null}
           </div>

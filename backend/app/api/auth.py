@@ -13,9 +13,11 @@ from app.schemas.auth import (
     AccountDeletionConfirmRequest,
     AccountDeletionConfirmResponse,
     AccountDeletionConfirmationResponse,
+    AccountDeletionStatusResponse,
     AccountDeletionRequest,
     ForgotPasswordRequest,
     ForgotPasswordResponse,
+    PasswordResetStatusResponse,
     PasswordUpdateRequest,
     PasswordUpdateResponse,
     ProfileResponse,
@@ -31,6 +33,50 @@ from app.services.email import ResendEmailService, get_email_service
 router = APIRouter(prefix="/auth", tags=["auth"])
 ACCOUNT_DELETION_LINK_TTL_MINUTES = 30
 ACCOUNT_DELETION_LINK_AUDIENCE = "bizmate-account-deletion"
+
+
+@router.get("/account/deletion-status", response_model=AccountDeletionStatusResponse)
+def account_deletion_status(
+    settings: Settings = Depends(get_settings),
+) -> AccountDeletionStatusResponse:
+    """Expose only whether local direct account deletion is enabled."""
+    return AccountDeletionStatusResponse(debug=settings.debug)
+
+
+async def _delete_account_data(
+    user_id: str,
+    settings: Settings,
+    supabase: SupabaseClient,
+) -> None:
+    """Remove an account and its private receipt objects after confirmation."""
+    businesses = await supabase.select(
+        "businesses",
+        params={"owner_id": f"eq.{user_id}", "select": "id"},
+    )
+    for business in businesses:
+        business_id = str(business.get("id", ""))
+        if not business_id:
+            continue
+        documents = await supabase.select(
+            "documents",
+            params={"business_id": f"eq.{business_id}", "select": "file_path"},
+        )
+        for document in documents:
+            file_path = str(document.get("file_path", "")).strip()
+            if file_path:
+                await supabase.delete_storage_object(
+                    bucket=settings.supabase_receipts_bucket,
+                    object_path=file_path,
+                )
+    await supabase.delete_auth_user(user_id=user_id)
+
+
+@router.get("/password-reset-status", response_model=PasswordResetStatusResponse)
+def password_reset_status(
+    settings: Settings = Depends(get_settings),
+) -> PasswordResetStatusResponse:
+    """Expose only the backend debug state needed for password-reset UI messaging."""
+    return PasswordResetStatusResponse(debug=settings.debug)
 
 
 def _resolve_callback_base(settings: Settings, redirect_url: str | None) -> str:
@@ -383,6 +429,7 @@ async def request_account_deletion_confirmation(
     current_user: AuthenticatedUser = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
     email_service: ResendEmailService = Depends(get_email_service),
+    supabase: SupabaseClient = Depends(get_supabase_client),
 ) -> AccountDeletionConfirmationResponse:
     """Send an email link; account data is not deleted until that link is confirmed."""
     if payload.confirm_email != current_user.email.strip().lower():
@@ -391,6 +438,14 @@ async def request_account_deletion_confirmation(
             status_code=status.HTTP_400_BAD_REQUEST,
             code="confirmation_mismatch",
         )
+
+    if settings.debug:
+        if not settings.supabase_service_role_key:
+            raise UpstreamServiceError(
+                "SUPABASE_SERVICE_ROLE_KEY is not configured for direct account deletion."
+            )
+        await _delete_account_data(current_user.id, settings, supabase)
+        return AccountDeletionConfirmationResponse(sent=False, expires_in_minutes=0)
 
     if not email_service.is_configured:
         raise UpstreamServiceError(
@@ -474,25 +529,5 @@ async def confirm_account_deletion(
             code="invalid_deletion_link",
         )
 
-    businesses = await supabase.select(
-        "businesses",
-        params={"owner_id": f"eq.{user_id}", "select": "id"},
-    )
-    for business in businesses:
-        business_id = str(business.get("id", ""))
-        if not business_id:
-            continue
-        documents = await supabase.select(
-            "documents",
-            params={"business_id": f"eq.{business_id}", "select": "file_path"},
-        )
-        for document in documents:
-            file_path = str(document.get("file_path", "")).strip()
-            if file_path:
-                await supabase.delete_storage_object(
-                    bucket=settings.supabase_receipts_bucket,
-                    object_path=file_path,
-                )
-
-    await supabase.delete_auth_user(user_id=user_id)
+    await _delete_account_data(user_id, settings, supabase)
     return AccountDeletionConfirmResponse(deleted=True)

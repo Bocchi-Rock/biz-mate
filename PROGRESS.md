@@ -311,3 +311,5 @@ Last updated: 2026-12-11
 for mobile/small windows (mobile responsive) put one filter icon on the top right corner of the table and open a filter pop with current filters (including date filter) when clicked
 
 can you make a way to autoupdate my mobile/desktop app via github. so if the user's using is different from the one in github it pulls data (mostly UI changes) 
+ - Added backend-driven password-reset debug status messaging across web, desktop, and mobile auth screens.
+ - Added DEBUG-aware account deletion confirmation across web, desktop, and mobile; production still uses Resend email confirmation.

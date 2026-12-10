@@ -34,6 +34,14 @@ export function AuthModal({
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [pendingVerifyEmail, setPendingVerifyEmail] = React.useState<string | null>(null);
+  const [backendDebug, setBackendDebug] = React.useState(false);
+
+  React.useEffect(() => {
+    if (mode !== "forgot") return;
+    void api.getPasswordResetStatus()
+      .then((status) => setBackendDebug(status.debug))
+      .catch(() => setBackendDebug(false));
+  }, [mode]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -269,6 +277,12 @@ export function AuthModal({
           </div>
         ) : null}
 
+        {mode === "forgot" && backendDebug ? (
+          <div className="mb-4 rounded-xl border border-chart-3/45 bg-chart-3/20 px-4 py-3 text-xs text-foreground">
+            {t("Password reset email delivery is disabled while DEBUG=true. Configure Resend before using this flow.")}
+          </div>
+        ) : null}
+
         {notice ? (
           <div className="mb-4 rounded-xl border border-primary/30 bg-accent px-4 py-3 text-xs text-accent-foreground">
             {notice}
@@ -327,46 +341,50 @@ export function AuthModal({
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground" htmlFor="deskPass">
-              {t("Password")}
-            </label>
-            {mode === "login" ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("forgot");
-                  setError(null);
-                  setNotice(null);
-                }}
-                className="cursor-pointer text-xs font-medium text-brand hover:underline"
-              >
-                {t("Forgot password?")}
-              </button>
-            ) : null}
-          </div>
-          <div className="relative">
-            <input
-              id="deskPass"
-              type={showPassword ? "text" : "password"}
-              required
-              minLength={mode === "register" ? 8 : undefined}
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="h-11 w-full rounded-xl border border-input bg-card px-3.5 pr-11 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/25"
-            />
-            <button
-              type="button"
-              aria-label={t(showPassword ? "Hide password" : "Show password")}
-              onClick={() => setShowPassword((visible) => !visible)}
-              className="absolute inset-y-0 right-1 inline-flex w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
-            >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-          {mode === "register" ? (
-            <p className="text-xs text-muted-foreground">{t(PASSWORD_REQUIREMENT)}</p>
+          {mode !== "forgot" ? (
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-foreground" htmlFor="deskPass">
+                {t("Password")}
+              </label>
+              <div className="relative">
+                <input
+                  id="deskPass"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={mode === "register" ? 8 : undefined}
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="h-11 w-full rounded-xl border border-input bg-card px-3.5 pr-11 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/25"
+                />
+                <button
+                  type="button"
+                  aria-label={t(showPassword ? "Hide password" : "Show password")}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  className="absolute inset-y-0 right-1 inline-flex w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {mode === "register" ? (
+                <p className="text-xs text-muted-foreground">{t(PASSWORD_REQUIREMENT)}</p>
+              ) : null}
+              {mode === "login" ? (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("forgot");
+                      setError(null);
+                      setNotice(null);
+                    }}
+                    className="cursor-pointer text-xs font-medium text-brand hover:underline"
+                  >
+                    {t("Forgot password?")}
+                  </button>
+                </div>
+              ) : null}
+            </div>
           ) : null}
 
           {mode === "register" ? (

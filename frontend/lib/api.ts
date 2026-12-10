@@ -15,10 +15,12 @@ export const checkBackendHealth = client.checkBackendHealth;
 export const registerAccount = client.registerAccount;
 export const resendVerificationEmail = client.resendVerificationEmail;
 export const requestPasswordReset = client.requestPasswordReset;
+export const getPasswordResetStatus = client.getPasswordResetStatus;
 export const updateMyProfile = client.updateMyProfile;
 export const updateMyPassword = client.updateMyPassword;
 export const requestAccountDeletionConfirmation =
   client.requestAccountDeletionConfirmation;
+export const getAccountDeletionStatus = client.getAccountDeletionStatus;
 export const confirmAccountDeletion = client.confirmAccountDeletion;
 export const listBusinesses = client.listBusinesses;
 export const createBusiness = client.createBusiness;

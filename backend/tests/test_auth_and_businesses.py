@@ -327,6 +327,21 @@ def test_businesses_requires_authentication() -> None:
     assert body["status_code"] == 401
 
 
+def test_password_reset_status_reflects_backend_debug_flag() -> None:
+    """Clients can show the reset warning only when backend DEBUG is enabled."""
+    client, _, _ = _build_test_client(debug=True, email_configured=True)
+    debug_response = client.get("/auth/password-reset-status")
+
+    assert debug_response.status_code == 200
+    assert debug_response.json() == {"debug": True}
+
+    client, _, _ = _build_test_client(debug=False, email_configured=True)
+    production_response = client.get("/auth/password-reset-status")
+
+    assert production_response.status_code == 200
+    assert production_response.json() == {"debug": False}
+
+
 def test_expired_jwt_is_rejected() -> None:
     """Expired Supabase JWT returns 401."""
     client, _, _ = _build_test_client()
@@ -702,6 +717,45 @@ def test_account_deletion_requires_email_link_and_cleans_receipts() -> None:
     assert fake_db.businesses == []
     assert fake_db.documents == []
     assert fake_db.deleted_storage_paths == [f"receipts/{document['file_path']}"]
+
+
+def test_debug_account_deletion_confirms_by_matching_email_without_sending() -> None:
+    """DEBUG mode deletes directly after the authenticated email is re-entered."""
+    business_id = str(uuid4())
+    business = {
+        "id": business_id,
+        "owner_id": USER_A_ID,
+        "business_name": "Debug Shop",
+        "business_type": "Retail",
+        "currency": "LKR",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    client, fake_db, fake_email = _build_test_client(
+        initial_businesses=[business],
+        debug=True,
+        email_configured=False,
+    )
+    fake_db.profiles[USER_A_ID] = {
+        "id": USER_A_ID,
+        "full_name": "Owner",
+        "email": "owner@lankamart.lk",
+    }
+    fake_db.auth_users["owner@lankamart.lk"] = {"id": USER_A_ID}
+    token = _make_token(USER_A_ID)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    status_response = client.get("/auth/account/deletion-status")
+    assert status_response.json() == {"debug": True}
+
+    deleted = client.post(
+        "/auth/account/delete-confirmation",
+        headers=headers,
+        json={"confirm_email": "OWNER@LANKAMART.LK"},
+    )
+    assert deleted.status_code == 200
+    assert deleted.json() == {"sent": False, "expires_in_minutes": 0}
+    assert fake_email.sent_emails == []
+    assert fake_db.auth_users == {}
 
 
 def test_profile_get_and_patch() -> None:

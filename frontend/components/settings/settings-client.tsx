@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import {
   createBusiness,
+  getAccountDeletionStatus,
   requestAccountDeletionConfirmation,
   deleteBusiness,
   updateBusiness,
@@ -110,12 +111,20 @@ export function SettingsClient({
   const [accountDeletionLinkTtlMinutes, setAccountDeletionLinkTtlMinutes] =
     React.useState(30);
   const [deleteAccountError, setDeleteAccountError] = React.useState<string | null>(null);
+  const [accountDeletionDebug, setAccountDeletionDebug] = React.useState(false);
 
   const canDeleteBusiness = businesses.length > 1;
   const deleteNameMatches =
     deleteConfirmText.trim() === activeBusiness.business_name.trim();
   const deleteAccountEmailMatches =
     deleteAccountConfirmEmail.trim().toLowerCase() === email.trim().toLowerCase();
+
+  React.useEffect(() => {
+    if (!showDeleteAccountConfirm) return;
+    void getAccountDeletionStatus()
+      .then((status) => setAccountDeletionDebug(status.debug))
+      .catch(() => setAccountDeletionDebug(false));
+  }, [showDeleteAccountConfirm]);
 
   async function getAccessToken(): Promise<string> {
     const supabase = createClient();
@@ -272,6 +281,12 @@ export function SettingsClient({
         token,
         deleteAccountConfirmEmail.trim()
       );
+      if (accountDeletionDebug) {
+        await createClient().auth.signOut();
+        router.push("/");
+        router.refresh();
+        return;
+      }
       setAccountDeletionLinkTtlMinutes(result.expires_in_minutes);
       setAccountDeletionEmailSent(true);
     } catch (err) {
@@ -742,6 +757,11 @@ export function SettingsClient({
                     <p className="text-sm text-muted-foreground">
                       {t("Type your account email to confirm permanent deletion.")}
                     </p>
+                    {accountDeletionDebug ? (
+                      <p className="text-xs font-medium text-destructive">
+                        {t("DEBUG=true: matching your email will delete the account immediately without sending an email.")}
+                      </p>
+                    ) : null}
                     <p className="break-all text-sm font-semibold text-foreground">{email}</p>
                   </div>
                 </div>
@@ -768,12 +788,12 @@ export function SettingsClient({
                     {deletingAccount ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        {t("Sending confirmation email...")}
+                        {accountDeletionDebug ? t("Confirming account deletion...") : t("Sending confirmation email...")}
                       </>
                     ) : (
                       <>
                         <Mail className="h-4 w-4" />
-                        {t("Send confirmation email")}
+                        {accountDeletionDebug ? t("Confirm") : t("Send confirmation email")}
                       </>
                     )}
                   </Button>

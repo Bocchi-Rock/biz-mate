@@ -2,6 +2,7 @@ import type {
   AiTransactionProposal,
   AccountDeletionConfirmationResult,
   AccountDeletionResult,
+  AccountDeletionStatus,
   AppLanguage,
   AssistantChatResponse,
   AssistantChatTurn,
@@ -14,6 +15,7 @@ import type {
   DocumentSignedUrlResponse,
   ForgotPasswordResult,
   HealthResponse,
+  PasswordResetStatus,
   Profile,
   ProfileUpdateInput,
   PasswordUpdateResult,
@@ -106,6 +108,11 @@ export function createBizMateApiClient(config: ApiClientConfig) {
         ),
       }),
 
+    getPasswordResetStatus: () =>
+      apiFetch<PasswordResetStatus>("/auth/password-reset-status", {
+        method: "GET",
+      }),
+
     updateMyProfile: (token: string, payload: ProfileUpdateInput) =>
       apiFetch<Profile>("/auth/profile", {
         method: "PATCH",
@@ -125,6 +132,11 @@ export function createBizMateApiClient(config: ApiClientConfig) {
         method: "POST",
         token,
         body: JSON.stringify({ confirm_email: confirmEmail }),
+      }),
+
+    getAccountDeletionStatus: () =>
+      apiFetch<AccountDeletionStatus>("/auth/account/deletion-status", {
+        method: "GET",
       }),
 
     confirmAccountDeletion: (token: string) =>

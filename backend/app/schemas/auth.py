@@ -116,6 +116,12 @@ class AccountDeletionConfirmationResponse(BaseModel):
     expires_in_minutes: int
 
 
+class AccountDeletionStatusResponse(BaseModel):
+    """Public flag used to select the local account-deletion confirmation flow."""
+
+    debug: bool
+
+
 class AccountDeletionConfirmRequest(BaseModel):
     """Signed email-link token required to permanently delete an account."""
 
@@ -182,6 +188,12 @@ class ForgotPasswordResponse(BaseModel):
 
     sent: bool
     message: str
+
+
+class PasswordResetStatusResponse(BaseModel):
+    """Public password-reset readiness hint for client UI."""
+
+    debug: bool
 
 
 class ProfileResponse(BaseModel):

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Eye, EyeOff, KeyRound, Loader2, Mail } from "lucide-react";
 import {
   registerAccount,
+  getPasswordResetStatus,
   requestPasswordReset,
   resendVerificationEmail,
 } from "@/lib/api";
@@ -46,6 +47,14 @@ function AuthCard({ initialMode }: { initialMode: Exclude<AuthMode, "forgot"> })
     isVerified ? t("Email verified! Sign in to continue.") : null
   );
   const [pendingVerifyEmail, setPendingVerifyEmail] = React.useState<string | null>(null);
+  const [backendDebug, setBackendDebug] = React.useState(false);
+
+  React.useEffect(() => {
+    if (mode !== "forgot") return;
+    void getPasswordResetStatus()
+      .then((status) => setBackendDebug(status.debug))
+      .catch(() => setBackendDebug(false));
+  }, [mode]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -225,6 +234,11 @@ function AuthCard({ initialMode }: { initialMode: Exclude<AuthMode, "forgot"> })
             {t("Supabase environment variables are not configured in frontend/.env.local.")}
           </Alert>
         ) : null}
+        {mode === "forgot" && backendDebug ? (
+          <Alert variant="warning" className="mb-4">
+            {t("Password reset email delivery is disabled while DEBUG=true. Configure Resend before using this flow.")}
+          </Alert>
+        ) : null}
         {error ? <Alert variant="destructive" className="mb-4">{error}</Alert> : null}
         {notice ? <Alert variant="success" className="mb-4">{notice}</Alert> : null}
 
@@ -338,15 +352,7 @@ function AuthCard({ initialMode }: { initialMode: Exclude<AuthMode, "forgot"> })
             </div>
           ) : null}
 
-          {mode === "forgot" ? (
-            <Alert variant="warning">
-              {t(
-                "Password reset is currently unavailable because this development environment uses DEBUG=true and Resend email delivery is not configured."
-              )}
-            </Alert>
-          ) : null}
-
-          <Button type="submit" className="w-full" disabled={loading || mode === "forgot"}>
+          <Button type="submit" className="w-full" disabled={loading}>
             {loading ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
@@ -362,7 +368,7 @@ function AuthCard({ initialMode }: { initialMode: Exclude<AuthMode, "forgot"> })
                   ? t("Sign in")
                   : mode === "register"
                     ? t("Create account")
-                    : t("Password reset unavailable")}
+                    : t("Send reset link")}
                 <ArrowRight className="size-4" />
               </>
             )}

@@ -72,6 +72,7 @@ export function SettingsScreen({
   const [accountDeletionLinkTtlMinutes, setAccountDeletionLinkTtlMinutes] =
     React.useState(30);
   const [deleteAccountError, setDeleteAccountError] = React.useState<string | null>(null);
+  const [accountDeletionDebug, setAccountDeletionDebug] = React.useState(false);
   const [savingBusiness, setSavingBusiness] = React.useState(false);
   const [savingProfile, setSavingProfile] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
@@ -80,6 +81,13 @@ export function SettingsScreen({
   const [error, setError] = React.useState<string | null>(null);
   const deleteAccountEmailMatches =
     deleteAccountEmail.trim().toLowerCase() === email.trim().toLowerCase();
+
+  React.useEffect(() => {
+    if (!showDeleteAccount) return;
+    void api.getAccountDeletionStatus()
+      .then((status) => setAccountDeletionDebug(status.debug))
+      .catch(() => setAccountDeletionDebug(false));
+  }, [showDeleteAccount]);
 
   async function saveBusiness() {
     const type = selectedType === CUSTOM_TYPE ? customType.trim() : selectedType;
@@ -179,6 +187,10 @@ export function SettingsScreen({
         token,
         deleteAccountEmail.trim()
       );
+      if (accountDeletionDebug) {
+        onSignOut();
+        return;
+      }
       setAccountDeletionLinkTtlMinutes(result.expires_in_minutes);
       setAccountDeletionEmailSent(true);
     } catch (err) {
@@ -529,6 +541,11 @@ export function SettingsScreen({
               <Text style={{ color: palette.muted, fontSize: 12 }}>
                 {t("Type your account email to confirm permanent deletion.")}
               </Text>
+              {accountDeletionDebug ? (
+                <Text style={{ color: palette.danger, fontSize: 11, fontWeight: "600" }}>
+                  {t("DEBUG=true: matching your email will delete the account immediately without sending an email.")}
+                </Text>
+              ) : null}
               <Text style={{ color: palette.text, fontSize: 12, fontWeight: "700" }}>{email}</Text>
               <TextInput
                 accessibilityLabel={t("Type your account email to confirm permanent deletion.")}
@@ -555,12 +572,12 @@ export function SettingsScreen({
                     <>
                       <ActivityIndicator color={palette.danger} />
                       <Text style={{ color: palette.danger, textAlign: "center", fontSize: 11, fontWeight: "700" }}>
-                        {t("Sending confirmation email...")}
+                        {accountDeletionDebug ? t("Confirming account deletion...") : t("Sending confirmation email...")}
                       </Text>
                     </>
                   ) : (
                     <Text style={{ color: palette.danger, textAlign: "center", fontSize: 11, fontWeight: "700" }}>
-                      {t("Send confirmation email")}
+                      {accountDeletionDebug ? t("Confirm") : t("Send confirmation email")}
                     </Text>
                   )}
                 </Pressable>

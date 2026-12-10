@@ -36,6 +36,7 @@ export function SettingsTab({
   language,
   initialFullName,
   onReload,
+  onSignOut,
 }: {
   activeBusiness: Business;
   businesses: Business[];
@@ -44,6 +45,7 @@ export function SettingsTab({
   language: AppLanguage;
   initialFullName: string;
   onReload: (preferredBusinessId?: string) => Promise<void>;
+  onSignOut: () => Promise<void>;
 }) {
   const t = (source: string, values?: Readonly<Record<string, string | number>>) =>
     translateDesktopText(language, source, values);
@@ -67,6 +69,7 @@ export function SettingsTab({
   const [accountDeletionLinkTtlMinutes, setAccountDeletionLinkTtlMinutes] =
     React.useState(30);
   const [deleteAccountError, setDeleteAccountError] = React.useState<string | null>(null);
+  const [accountDeletionDebug, setAccountDeletionDebug] = React.useState(false);
   const [savingBusiness, setSavingBusiness] = React.useState(false);
   const [savingProfile, setSavingProfile] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
@@ -75,6 +78,13 @@ export function SettingsTab({
   const [error, setError] = React.useState<string | null>(null);
   const deleteAccountEmailMatches =
     confirmDeleteAccountEmail.trim().toLowerCase() === email.trim().toLowerCase();
+
+  React.useEffect(() => {
+    if (!showDeleteAccount) return;
+    void api.getAccountDeletionStatus()
+      .then((status) => setAccountDeletionDebug(status.debug))
+      .catch(() => setAccountDeletionDebug(false));
+  }, [showDeleteAccount]);
 
   async function handleSaveBusiness(event: React.FormEvent) {
     event.preventDefault();
@@ -180,6 +190,10 @@ export function SettingsTab({
         token,
         confirmDeleteAccountEmail.trim()
       );
+      if (accountDeletionDebug) {
+        await onSignOut();
+        return;
+      }
       setAccountDeletionLinkTtlMinutes(result.expires_in_minutes);
       setAccountDeletionEmailSent(true);
     } catch (err) {
@@ -558,6 +572,11 @@ export function SettingsTab({
                   <p className="text-sm text-muted-foreground">
                     {t("Type your account email to confirm permanent deletion.")}
                   </p>
+                  {accountDeletionDebug ? (
+                    <p className="text-xs font-medium text-destructive">
+                      {t("DEBUG=true: matching your email will delete the account immediately without sending an email.")}
+                    </p>
+                  ) : null}
                   <p className="break-all text-sm font-semibold">{email}</p>
                 </div>
               </div>
@@ -582,7 +601,13 @@ export function SettingsTab({
                   className="inline-flex h-10 items-center gap-2 rounded-xl border border-destructive px-4 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50"
                 >
                   {deletingAccount ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-                  {deletingAccount ? t("Sending confirmation email...") : t("Send confirmation email")}
+                  {deletingAccount
+                    ? accountDeletionDebug
+                      ? t("Confirming account deletion...")
+                      : t("Sending confirmation email...")
+                    : accountDeletionDebug
+                      ? t("Confirm")
+                      : t("Send confirmation email")}
                 </button>
                 <button
                   type="button"

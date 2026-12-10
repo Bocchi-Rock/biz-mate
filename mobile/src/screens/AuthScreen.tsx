@@ -41,6 +41,14 @@ export function AuthScreen({
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
+  const [backendDebug, setBackendDebug] = React.useState(false);
+
+  React.useEffect(() => {
+    if (mode !== "forgot") return;
+    void api.getPasswordResetStatus()
+      .then((status) => setBackendDebug(status.debug))
+      .catch(() => setBackendDebug(false));
+  }, [mode]);
 
   async function handleSubmit() {
     setError(null);
@@ -166,6 +174,14 @@ export function AuthScreen({
           {error ? (
             <View style={[styles.alert, { borderColor: palette.danger }]}>
               <Text style={{ color: palette.danger, fontSize: 13 }}>{error}</Text>
+            </View>
+          ) : null}
+
+          {mode === "forgot" && backendDebug ? (
+            <View style={[styles.alert, { borderColor: palette.border, backgroundColor: palette.secondary }]}>
+              <Text style={{ color: palette.text, fontSize: 13 }}>
+                {t("Password reset email delivery is disabled while DEBUG=true. Configure Resend before using this flow.")}
+              </Text>
             </View>
           ) : null}
 
