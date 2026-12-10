@@ -144,9 +144,9 @@
 
 ## 2. Current Task
 
-- Task: Remove developer-facing backend health labels and badges from Settings across all apps.
+- Task: Revert the desktop and mobile auto-update setup.
 
-- Status: Removed the health panels, manual checks, unused translations, and web badge. Frontend lint is running; desktop production build, mobile typecheck, and `git diff --check` pass.
+- Status: Local updater code, dependencies, and release workflow are removed. Delete the related GitHub Actions secrets and `EXPO_PROJECT_ID` variable manually; they cannot be removed from repository settings through this workspace.
 
 - Owner: Team.
 
@@ -208,7 +208,23 @@
 
 - [x] Onboarding Business Selectors: Replaced the default business-type and currency dropdowns with the existing themed Select menus. Verified through the Vinext production build.
 
-- [x] Settings Diagnostics Cleanup: Removed developer-facing backend health labels, status badges, and manual health checks from web, desktop, and mobile Settings; removed their unused translations while retaining the backend health endpoint. Verified desktop production build, mobile typecheck, and `git diff --check`; focused frontend ESLint is running.
+- [x] Settings Diagnostics Cleanup: Removed developer-facing backend health labels, status badges, and manual health checks from web, desktop, and mobile Settings; removed their unused translations while retaining the backend health endpoint. Verified focused frontend ESLint, desktop production build, mobile typecheck, and `git diff --check`.
+
+- [x] Downloads Page Localization: Added Sinhala and Tamil translations for the web Downloads page heading, description, platform labels, requirements, notes, and download actions through the shared frontend i18n dictionary. Verified focused frontend lint, TypeScript, and `git diff --check`.
+
+- [x] Cross-Platform Motion and Visual Parity: Added reduced-motion-aware web, desktop, and mobile transitions; aligned desktop and mobile expense charts and transaction totals with the web app's rose/danger expense color. Verified frontend ESLint/TypeScript, desktop web build, mobile typecheck, and `git diff --check`.
+
+- [x] Desktop PDF Download Toast: Added an animated desktop toast after PDF export showing `PDF downloaded to Downloads/<filename>`, plus smoother export-menu and toast transitions. Verified desktop production web build.
+
+- [x] Registration & Onboarding Cross-App Parity: Added matching confirm-email fields across web, desktop, and mobile, kept `DEBUG=true` registration free of verification emails, added backend email-match validation, and aligned onboarding dropdown/theme controls across all clients.
+
+- [x] AI Capture Uploaded-File Parity: Replaced the web, desktop, and mobile upload areas after selection with themed receipt previews that support replacement and removal, matching the cross-app file state and visual conventions.
+
+- [x] Transaction Import/Export Parity: Added CSV import plus styled CSV/PDF export menus to web, desktop, and mobile Transactions. PDF reports include BizMate AI branding, report metadata, financial totals, and detailed transaction entries. Added polished date filter styling across web and desktop and native-styled date controls in mobile.
+
+- [x] Responsive Transaction Filters: Moved type and date controls into one filter popover beside the ledger heading on narrow web/desktop layouts and mobile, while preserving inline filters on wide layouts. Verified focused frontend ESLint and Vinext build, desktop build, and mobile typecheck.
+
+- [x] Registration Password Confirmation Parity: Replaced duplicate email entry with password confirmation across web, desktop, and mobile; added independent password reveal controls for both mobile registration fields and aligned the backend registration payload. Updated the README and API docs. Verified focused web ESLint and Vinext build, desktop production build, and mobile typecheck; backend pytest could not run because the configured Python interpreter is unavailable.
 
 - [x] Project foundation implemented.
 
@@ -289,5 +305,9 @@
 
 
 
-Last updated: 2026-12-07
+Last updated: 2026-12-11
 
+
+for mobile/small windows (mobile responsive) put one filter icon on the top right corner of the table and open a filter pop with current filters (including date filter) when clicked
+
+can you make a way to autoupdate my mobile/desktop app via github. so if the user's using is different from the one in github it pulls data (mostly UI changes) 

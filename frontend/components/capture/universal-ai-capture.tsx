@@ -571,51 +571,87 @@ export function UniversalAiCapture({
                   className="hidden"
                   onChange={handleFileChange}
                 />
-                <div
-                  onDragEnter={handleDragEnter}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = "copy";
-                  }}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                  className={`flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
-                    isDragging
-                      ? "border-brand bg-accent ring-2 ring-brand/30"
-                      : "border-input bg-muted/50"
-                  }`}
-                >
-                  <Upload className="h-6 w-6 text-brand" />
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium text-foreground">
-                      {selectedFile
-                        ? selectedFile.name
-                        : t("Drop receipt here or choose a file")}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {t("PNG, JPG, WebP, or PDF up to 5 MB (stored privately)")}
-                    </p>
+                {selectedFile ? (
+                  <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+                    {previewUrl ? (
+                      <div className="h-48 border-b border-border bg-muted/40 p-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={previewUrl}
+                          alt={t("Uploaded receipt preview")}
+                          className="h-full w-full rounded-lg object-contain"
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex h-32 items-center justify-center border-b border-border bg-muted/40">
+                        <FileText className="h-10 w-10 text-brand" />
+                      </div>
+                    )}
+                    <div className="flex items-center gap-3 p-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-foreground">{selectedFile.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {(selectedFile.size / 1024 / 1024).toFixed(2)} MB · {t("Ready to analyze")}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        {t("Replace")}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t("Remove receipt")}
+                        onClick={() => {
+                          if (previewUrl) URL.revokeObjectURL(previewUrl);
+                          setPreviewUrl(null);
+                          setSelectedFile(null);
+                          if (fileInputRef.current) fileInputRef.current.value = "";
+                        }}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => fileInputRef.current?.click()}
+                ) : (
+                  <div
+                    onDragEnter={handleDragEnter}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "copy";
+                    }}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                    className={`flex min-h-44 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
+                      isDragging
+                        ? "border-brand bg-accent ring-2 ring-brand/30"
+                        : "border-input bg-muted/50"
+                    }`}
                   >
-                    {t("Choose receipt file")}
-                  </Button>
-                </div>
-
-                {previewUrl ? (
-                  <div className="overflow-hidden rounded-lg border border-border bg-card p-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={previewUrl}
-                      alt={t("Uploaded receipt preview")}
-                      className="max-h-56 w-full rounded object-contain"
-                    />
+                    <Upload className="h-6 w-6 text-brand" />
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-foreground">
+                        {t("Drop receipt here or choose a file")}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {t("PNG, JPG, WebP, or PDF up to 5 MB (stored privately)")}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      {t("Choose receipt file")}
+                    </Button>
                   </div>
-                ) : null}
+                )}
               </div>
             ) : (
               <div className="space-y-3">

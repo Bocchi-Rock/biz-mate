@@ -1,5 +1,11 @@
 export const ACTIVE_BUSINESS_COOKIE = "bizmate_active_business_id";
 
+/** Shared content-entry motion values used by web, desktop, and mobile clients. */
+export const UI_MOTION = {
+  entranceDurationMs: 360,
+  entranceOffsetPx: 10,
+} as const;
+
 export const BUSINESS_TYPES = [
   "Retail / Grocery Shop",
   "Food & Beverage / Cafe",

@@ -799,3 +799,5 @@ def test_cors_allows_tauri_desktop_origin() -> None:
         res = client.get("/health", headers={"Origin": origin})
         assert res.status_code == 200
         assert res.headers.get("access-control-allow-origin") == origin
+
+

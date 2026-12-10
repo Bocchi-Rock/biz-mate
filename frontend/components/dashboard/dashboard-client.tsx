@@ -27,6 +27,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { motion } from "motion/react";
+import { UI_MOTION } from "@bizmate/shared";
 
 export function DashboardClient({
   businessId,
@@ -134,7 +136,12 @@ export function DashboardClient({
   const monthPoint = summary.monthly_series.find((p) => p.month === monthIso);
 
   return (
-    <div className="space-y-6">
+    <motion.div
+      initial={{ opacity: 0, y: UI_MOTION.entranceOffsetPx }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: UI_MOTION.entranceDurationMs / 1000, ease: "easeOut" }}
+      className="space-y-6"
+    >
       {/* Today & This Month Quick Pulse */}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-3.5 shadow-2xs">
@@ -446,6 +453,6 @@ export function DashboardClient({
           </CardContent>
         </Card>
       </div>
-    </div>
+    </motion.div>
   );
 }

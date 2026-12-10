@@ -1,10 +1,13 @@
 import * as React from "react";
-import { Building2, Loader2 } from "lucide-react";
+import { Building2, Loader2, Moon, Sun } from "lucide-react";
 import { BUSINESS_TYPES, SUPPORTED_CURRENCIES, type AppLanguage, type Business } from "@bizmate/shared";
 import { api } from "@/lib/api";
-import { translateDesktopText } from "@/lib/preferences";
+import { translateDesktopText, type ThemeMode } from "@/lib/preferences";
+import { SettingsSelect } from "@/components/SettingsSelect";
 
 export function OnboardingView({
+  theme,
+  onToggleTheme,
   language,
   onChangeLanguage,
   token,
@@ -12,6 +15,8 @@ export function OnboardingView({
   onCreated,
   onCancel,
 }: {
+  theme: ThemeMode;
+  onToggleTheme: () => void;
   language: AppLanguage;
   onChangeLanguage: (language: AppLanguage) => void;
   token: string;
@@ -23,6 +28,7 @@ export function OnboardingView({
     translateDesktopText(language, source, values);
   const [businessName, setBusinessName] = React.useState("");
   const [businessType, setBusinessType] = React.useState<string>(BUSINESS_TYPES[0]);
+  const [customBusinessType, setCustomBusinessType] = React.useState("");
   const [currency, setCurrency] = React.useState("LKR");
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -36,9 +42,12 @@ export function OnboardingView({
     }
     setLoading(true);
     try {
+      const effectiveType = businessType === "Other Small Business" && customBusinessType.trim()
+        ? customBusinessType.trim()
+        : businessType;
       const created = await api.createBusiness(token, {
         business_name: businessName.trim(),
-        business_type: businessType,
+        business_type: effectiveType,
         currency,
       });
       onCreated(created);
@@ -50,45 +59,52 @@ export function OnboardingView({
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="absolute right-4 top-4 z-10 flex items-center gap-2">
+        <div role="group" aria-label={t("Select language")} className="inline-flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+          {([
+            { code: "en", label: "EN" },
+            { code: "si", label: "සිං" },
+            { code: "ta", label: "தமி" },
+          ] as const).map((item) => (
+            <button
+              key={item.code}
+              type="button"
+              onClick={() => onChangeLanguage(item.code)}
+              className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                language === item.code
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={t("Toggle theme")}
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-card text-foreground hover:bg-secondary"
+        >
+          {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        </button>
+      </div>
+
       <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-7 shadow-xl">
         <div className="flex items-center justify-between pb-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-brand">
             <Building2 className="h-5 w-5" />
           </div>
-          <div className="flex items-center gap-2">
-            <div role="group" aria-label={t("Select language")} className="inline-flex items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1">
-              {(
-                [
-                  { code: "en", label: "EN" },
-                  { code: "si", label: "සිං" },
-                  { code: "ta", label: "தமி" },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.code}
-                  type="button"
-                  onClick={() => onChangeLanguage(item.code)}
-                  className={`cursor-pointer rounded-lg px-2 py-1 text-[11px] font-semibold ${
-                    language === item.code
-                      ? "bg-card text-foreground shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            {canCancel && onCancel ? (
-              <button
-                type="button"
-                onClick={onCancel}
-                className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground"
-              >
-                {t("Back to workspace")}
-              </button>
-            ) : null}
-          </div>
+          {canCancel && onCancel ? (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              {t("Back to workspace")}
+            </button>
+          ) : null}
         </div>
 
         <h1 className="text-xl font-bold text-foreground">{t("Set up your business")}</h1>
@@ -122,36 +138,41 @@ export function OnboardingView({
             <label className="text-xs font-semibold text-foreground" htmlFor="onbType">
               {t("Business type")}
             </label>
-            <select
-              id="onbType"
+            <SettingsSelect
               value={businessType}
-              onChange={(e) => setBusinessType(e.target.value)}
-              className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/25"
-            >
-              {BUSINESS_TYPES.map((businessType) => (
-                <option key={businessType} value={businessType}>
-                  {t(businessType)}
-                </option>
-              ))}
-            </select>
+              options={BUSINESS_TYPES.map((type) => ({ value: type, label: t(type) }))}
+              label={t("Business type")}
+              onChange={setBusinessType}
+            />
           </div>
+
+          {businessType === "Other Small Business" ? (
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-foreground" htmlFor="onbCustomType">
+                {t("Custom business type (optional)")}
+              </label>
+              <input
+                id="onbCustomType"
+                type="text"
+                maxLength={80}
+                placeholder={t("e.g., Mobile Phone Repair")}
+                value={customBusinessType}
+                onChange={(e) => setCustomBusinessType(e.target.value)}
+                className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/25"
+              />
+            </div>
+          ) : null}
 
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-foreground" htmlFor="onbCurrency">
               {t("Currency")}
             </label>
-            <select
-              id="onbCurrency"
+            <SettingsSelect
               value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/25"
-            >
-              {SUPPORTED_CURRENCIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {t(c.label)}
-                </option>
-              ))}
-            </select>
+              options={SUPPORTED_CURRENCIES.map((item) => ({ value: item.code, label: t(item.label) }))}
+              label={t("Currency")}
+              onChange={setCurrency}
+            />
           </div>
 
           <button

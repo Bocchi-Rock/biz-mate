@@ -26,7 +26,9 @@ export function AuthModal({
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [resending, setResending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -75,9 +77,13 @@ export function AuthModal({
       setError(t(PASSWORD_REQUIREMENT));
       return;
     }
+    if (password !== confirmPassword) {
+      setError(t("Passwords do not match."));
+      return;
+    }
+    const normalized = email.trim().toLowerCase();
     setLoading(true);
     try {
-      const normalized = email.trim().toLowerCase();
       const res = await api.registerAccount({
         full_name: fullName.trim(),
         email: normalized,
@@ -308,7 +314,7 @@ export function AuthModal({
 
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-foreground" htmlFor="deskEmail">
-              {t("Email address")}
+              {t("Email")}
             </label>
             <input
               id="deskEmail"
@@ -321,49 +327,73 @@ export function AuthModal({
             />
           </div>
 
-          {mode !== "forgot" ? (
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-foreground" htmlFor="deskPass">
+              {t("Password")}
+            </label>
+            {mode === "login" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("forgot");
+                  setError(null);
+                  setNotice(null);
+                }}
+                className="cursor-pointer text-xs font-medium text-brand hover:underline"
+              >
+                {t("Forgot password?")}
+              </button>
+            ) : null}
+          </div>
+          <div className="relative">
+            <input
+              id="deskPass"
+              type={showPassword ? "text" : "password"}
+              required
+              minLength={mode === "register" ? 8 : undefined}
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="h-11 w-full rounded-xl border border-input bg-card px-3.5 pr-11 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/25"
+            />
+            <button
+              type="button"
+              aria-label={t(showPassword ? "Hide password" : "Show password")}
+              onClick={() => setShowPassword((visible) => !visible)}
+              className="absolute inset-y-0 right-1 inline-flex w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+          {mode === "register" ? (
+            <p className="text-xs text-muted-foreground">{t(PASSWORD_REQUIREMENT)}</p>
+          ) : null}
+
+          {mode === "register" ? (
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-foreground" htmlFor="deskPass">
-                  {t("Password")}
-                </label>
-                {mode === "login" ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("forgot");
-                      setError(null);
-                      setNotice(null);
-                    }}
-                    className="cursor-pointer text-xs font-medium text-brand hover:underline"
-                  >
-                    {t("Forgot password?")}
-                  </button>
-                ) : null}
-              </div>
+              <label className="text-xs font-semibold text-foreground" htmlFor="deskConfirmPassword">
+                {t("Password confirmation")}
+              </label>
               <div className="relative">
                 <input
-                  id="deskPass"
-                  type={showPassword ? "text" : "password"}
+                  id="deskConfirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
                   required
-                  minLength={mode === "register" ? 8 : undefined}
+                  minLength={8}
                   placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
                   className="h-11 w-full rounded-xl border border-input bg-card px-3.5 pr-11 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/25"
                 />
                 <button
                   type="button"
-                  aria-label={t(showPassword ? "Hide password" : "Show password")}
-                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={t(showConfirmPassword ? "Hide password" : "Show password")}
+                  onClick={() => setShowConfirmPassword((visible) => !visible)}
                   className="absolute inset-y-0 right-1 inline-flex w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {mode === "register" ? (
-                <p className="text-xs text-muted-foreground">{t(PASSWORD_REQUIREMENT)}</p>
-              ) : null}
             </div>
           ) : null}
 

@@ -1,6 +1,6 @@
 """Pydantic schemas for user registration, email verification, and owner profile."""
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 PASSWORD_REQUIREMENT = (
     "Use at least 8 characters, including an uppercase letter, "
@@ -76,6 +76,13 @@ class RegisterRequest(BaseModel):
     @classmethod
     def clean_redirect_url(cls, value: str | None) -> str | None:
         return _validate_optional_redirect_url(value)
+
+    @model_validator(mode="after")
+    @classmethod
+    def check_email_not_provided(cls, obj):
+        if obj.email is None:
+            raise ValueError("Email is required.")
+        return obj
 
 
 class PasswordUpdateRequest(BaseModel):

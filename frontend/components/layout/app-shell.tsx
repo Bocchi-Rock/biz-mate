@@ -27,6 +27,8 @@ import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import type { Business } from "@/types/database";
+import { UI_MOTION } from "@bizmate/shared";
+import { motion } from "motion/react";
 
 interface NavItem {
   href: string;
@@ -284,7 +286,15 @@ export function AppShell({
 
       {/* Main Content */}
       <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-        <div className="mx-auto max-w-6xl space-y-6">{children}</div>
+        <motion.div
+          key={pathname}
+          initial={{ opacity: 0, y: UI_MOTION.entranceOffsetPx }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: UI_MOTION.entranceDurationMs / 1000, ease: "easeOut" }}
+          className="mx-auto max-w-6xl space-y-6"
+        >
+          {children}
+        </motion.div>
       </main>
     </div>
   );

@@ -15,6 +15,16 @@ export const spring = {
   momentum: { type: "spring", bounce: 0.2, duration: 0.4 },
 } as const;
 
+/** Small entrance transition for content that appears after navigation or loading. */
+export const entrance = {
+  hidden: { opacity: 0, y: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.36, ease: "easeOut" },
+  },
+} as const;
+
 /** Apple's projection: where a flick will come to rest (px), given release velocity (px/s). */
 export function project(velocity: number, decelerationRate = 0.998): number {
   return ((velocity / 1000) * decelerationRate) / (1 - decelerationRate);

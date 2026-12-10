@@ -5,6 +5,8 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
+  AccessibilityInfo,
+  Animated,
   BackHandler,
   Pressable,
   ScrollView,
@@ -14,7 +16,7 @@ import {
   useColorScheme,
   View,
 } from "react-native";
-import type { AppLanguage, Business } from "@bizmate/shared";
+import { UI_MOTION, type AppLanguage, type Business } from "@bizmate/shared";
 import { api } from "./src/lib/api";
 import {
   isAppLanguage,
@@ -49,6 +51,38 @@ export default function App() {
   const [businessMenuOpen, setBusinessMenuOpen] = React.useState(false);
   const [navigationOpen, setNavigationOpen] = React.useState(false);
   const [tab, setTab] = React.useState<TabKey>("dashboard");
+  const [reduceMotion, setReduceMotion] = React.useState(false);
+  const screenOpacity = React.useRef(new Animated.Value(1)).current;
+  const screenOffset = React.useRef(new Animated.Value(0)).current;
+
+  React.useEffect(() => {
+    let active = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (active) setReduceMotion(enabled);
+    });
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion);
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+
+  React.useEffect(() => {
+    screenOpacity.setValue(0);
+    screenOffset.setValue(reduceMotion ? 0 : UI_MOTION.entranceOffsetPx);
+    Animated.parallel([
+      Animated.timing(screenOpacity, {
+        toValue: 1,
+        duration: reduceMotion ? 1 : UI_MOTION.entranceDurationMs,
+        useNativeDriver: true,
+      }),
+      Animated.timing(screenOffset, {
+        toValue: 0,
+        duration: reduceMotion ? 1 : UI_MOTION.entranceDurationMs,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [reduceMotion, screenOffset, screenOpacity, tab]);
 
   const palette = PALETTES[theme];
   const t = React.useCallback(
@@ -187,6 +221,8 @@ export default function App() {
         <StatusBar style={theme === "dark" ? "light" : "dark"} />
         <OnboardingScreen
           palette={palette}
+          theme={theme}
+          onToggleTheme={() => setTheme((current) => current === "dark" ? "light" : "dark")}
           language={language}
           token={token}
           canCancel={businesses.length > 0}
@@ -375,7 +411,9 @@ export default function App() {
         </Pressable>
       </View>
 
-      <View style={{ flex: 1 }}>
+      <Animated.View
+        style={{ flex: 1, opacity: screenOpacity, transform: [{ translateY: screenOffset }] }}
+      >
         {tab === "dashboard" ? (
           <DashboardScreen
             palette={palette}
@@ -436,7 +474,7 @@ export default function App() {
             onSignOut={() => void handleSignOut()}
           />
         ) : null}
-      </View>
+      </Animated.View>
 
       <View style={[styles.tabBar, { backgroundColor: palette.card, borderTopColor: palette.border }]}>
         {tabs.map((t) => {

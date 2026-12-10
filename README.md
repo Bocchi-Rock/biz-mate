@@ -2,13 +2,23 @@
 
 BizMate AI is a business operations and financial record-keeping app for small businesses. It supports sales and expense tracking, receipt capture, dashboards, and an AI assistant grounded in verified backend calculations. The default currency is Sri Lankan Rupees (LKR).
 
+### Key capabilities
+
+- Web, desktop, and mobile interfaces with matching trilingual language and light/dark theme controls.
+- Supabase email/password registration and sign-in with full name and password confirmation, plus optional email verification.
+- Business onboarding with styled business-type and currency selectors.
+- Sales and expense CRUD with date/type filters, CSV import, CSV export, and branded PDF reports.
+- Receipt photo/PDF capture with replace/remove controls and a selected-file preview.
+- Editable Gemini transaction proposals with explicit confirmation before records are saved.
+- Database-backed dashboards and a controlled AI assistant that uses approved backend calculations.
+
 ## What is in this repository?
 
 | Directory | Contents |
 | --- | --- |
 | `frontend/` | Next.js web app, built and deployed to Cloudflare Workers with Vinext |
 | `backend/` | FastAPI API for authentication, records, receipt processing, and AI |
-| `desktop/` | Tauri desktop app (Windows, macOS, and Linux targets) |
+| `desktop/` | Tauri desktop app (Windows only) |
 | `mobile/` | Expo / React Native mobile app |
 | `packages/shared/` | Shared TypeScript API client, types, and validation |
 | `database/migrations/` | Supabase schema, RLS policies, and private receipt storage setup |
@@ -52,16 +62,20 @@ flowchart LR
 - **Web** uses Next.js with Vinext for the Cloudflare Workers deployment. Its Supabase client manages the user's auth session; application data APIs are served by FastAPI.
 - **Desktop** is a Tauri v2 shell around a React/Vite UI. **Mobile** is an Expo / React Native app. Both use the same backend API contract as web.
 - **Shared client** in [`packages/shared/`](packages/shared/) keeps API methods, request/response types, and password validation consistent across the three clients.
+- **Transactions** support CSV import and CSV/PDF export across web, desktop, and mobile. CSV/PDF files are generated in the client while transaction records and authorization continue to come from the FastAPI backend.
+- **Capture** screens replace the upload area with the selected receipt preview/file card, allowing users to replace or remove an uploaded receipt before extraction.
 - **Backend** in [`backend/app/`](backend/app/) owns authorization, data validation, database operations, file handling, financial calculations, and all calls to Gemini and Resend.
 - **Supabase** provides Auth, PostgreSQL, and a private receipt bucket. The frontend clients use only the public anon key; the service-role key stays on the backend.
 
 ### Main request flows
 
-1. A user signs in through Supabase Auth. The client sends its access token as a Bearer token with protected FastAPI requests.
-2. FastAPI verifies the token, validates request data with Pydantic, and checks that the authenticated owner has access to the requested business before reading or changing its records.
-3. For receipt capture, FastAPI validates the upload, stores it privately, and asks Gemini for structured extraction. The returned transaction is only a proposal; the user reviews and explicitly confirms before the backend saves it.
-4. Dashboard figures and assistant tools are calculated from saved transactions using Python `Decimal`. The AI assistant can select only approved backend calculation tools; it cannot issue SQL or write records.
-5. Account deletion first requires matching the signed-in email, then a short-lived Resend confirmation link and explicit click. The backend removes receipt objects before deleting the Auth user and its cascading database records.
+1. A user registers or signs in through Supabase Auth. Registration asks for a full name, email, password, and password confirmation; `DEBUG=true` skips registration verification emails, while production mode can send verification links through Resend.
+2. The client sends its Supabase access token as a Bearer token with protected FastAPI requests.
+3. FastAPI verifies the token, validates request data with Pydantic, and checks that the authenticated owner has access to the requested business before reading or changing its records.
+4. For receipt capture, FastAPI validates the upload, stores it privately, and asks Gemini for structured extraction. The selected file remains visible in the web/desktop/mobile capture screen until it is replaced or removed. The returned transaction is only a proposal; the user reviews and explicitly confirms before the backend saves it.
+5. Transaction CSV imports are parsed by each client and submitted through the normal transaction creation API. CSV and branded PDF exports are generated locally by web/desktop/mobile clients from the currently loaded ledger records.
+6. Dashboard figures and assistant tools are calculated from saved transactions using Python `Decimal`. The AI assistant can select only approved backend calculation tools; it cannot issue SQL or write records.
+7. Account deletion first requires matching the signed-in email, then a short-lived Resend confirmation link and explicit click. The backend removes receipt objects before deleting the Auth user and its cascading database records.
 
 ### Data model
 
@@ -307,6 +321,9 @@ Deploy the FastAPI backend separately to a Python-compatible host. Set its envir
 - Use Python `Decimal` and PostgreSQL `NUMERIC(14,2)` for money.
 - Dashboard values come from saved database records. AI-generated transactions are proposals and are not saved until a user reviews and confirms them.
 - Receipt files are stored in a private Supabase Storage bucket.
+- Uploaded AI Capture files are shown as replaceable/removable previews after selection on web, desktop, and mobile.
+- CSV imports are parsed and validated before normal authenticated transaction creation requests are sent. CSV and branded PDF exports are generated on the client and do not expose backend provider credentials.
+- PDF reports include BizMate AI branding, report period, currency, sales, expenses, operating result, and transaction details.
 - Authentication and business ownership are checked by the backend; database tables and storage also use RLS policies.
 - Keep each frontend app and the backend as separate deployments/services.
 

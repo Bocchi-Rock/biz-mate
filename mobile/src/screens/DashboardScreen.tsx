@@ -159,7 +159,7 @@ export function DashboardScreen({
           <>
             <View style={styles.legend}>
               <Text style={{ color: palette.primary, fontSize: 11, fontWeight: "600" }}>■ {t("Sales")}</Text>
-              <Text style={{ color: "#0ea5e9", fontSize: 11, fontWeight: "600" }}>■ {t("Expenses")}</Text>
+              <Text style={{ color: palette.danger, fontSize: 11, fontWeight: "600" }}>■ {t("Expenses")}</Text>
             </View>
             <ScrollView
               horizontal
@@ -180,7 +180,7 @@ export function DashboardScreen({
                     <View key={point.date} style={styles.chartColumn}>
                       <View style={styles.barGroup}>
                         <View style={[styles.bar, { height: `${salesHeight}%`, backgroundColor: palette.primary }]} />
-                        <View style={[styles.bar, { height: `${expenseHeight}%`, backgroundColor: "#0ea5e9" }]} />
+                        <View style={[styles.bar, { height: `${expenseHeight}%`, backgroundColor: palette.danger }]} />
                       </View>
                       <Text style={[styles.chartDate, { color: palette.muted }]}>{point.date.slice(5)}</Text>
                     </View>

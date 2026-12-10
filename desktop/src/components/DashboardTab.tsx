@@ -186,7 +186,7 @@ export function DashboardTab({
                 <span className="h-2.5 w-2.5 rounded-xs bg-primary" /> {t("Sales")}
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-xs bg-sky-500" /> {t("Expenses")}
+                <span className="h-2.5 w-2.5 rounded-xs bg-rose-500" /> {t("Expenses")}
               </span>
             </div>
             <div className="dashboard-chart-scroll overflow-x-auto pb-2">
@@ -212,7 +212,7 @@ export function DashboardTab({
                   >
                     <div className="flex h-36 w-full items-end justify-center gap-1">
                       <div className="w-3 rounded-t bg-primary" style={{ height: `${saleHeight}%` }} />
-                      <div className="w-3 rounded-t bg-sky-500" style={{ height: `${expenseHeight}%` }} />
+                      <div className="w-3 rounded-t bg-rose-500" style={{ height: `${expenseHeight}%` }} />
                     </div>
                     <span className="text-[11px] text-muted-foreground">{point.date.slice(5)}</span>
                   </div>

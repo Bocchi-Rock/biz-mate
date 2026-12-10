@@ -35,7 +35,9 @@ export function AuthScreen({
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -63,6 +65,10 @@ export function AuthScreen({
       if (mode === "register") {
         if (!isStrongPassword(password)) {
           setError(t(PASSWORD_REQUIREMENT));
+          return;
+        }
+        if (password !== confirmPassword) {
+          setError(t("Passwords do not match."));
           return;
         }
         const res = await api.registerAccount({
@@ -180,10 +186,11 @@ export function AuthScreen({
           ) : null}
 
           <TextInput
-            placeholder={t("Email address")}
+            placeholder={t("Email")}
             placeholderTextColor={palette.muted}
             keyboardType="email-address"
             autoCapitalize="none"
+            autoComplete="email"
             value={email}
             onChangeText={setEmail}
             style={[styles.input, { borderColor: palette.border, color: palette.text }]}
@@ -230,6 +237,36 @@ export function AuthScreen({
                 </Pressable>
               ) : null}
             </>
+          ) : null}
+
+          {mode === "register" ? (
+            <View style={styles.passwordInput}>
+              <TextInput
+                placeholder={t("Password confirmation")}
+                placeholderTextColor={palette.muted}
+                secureTextEntry={!showConfirmPassword}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                style={[
+                  styles.input,
+                  styles.passwordTextInput,
+                  { borderColor: palette.border, color: palette.text },
+                ]}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t(showConfirmPassword ? "Hide password" : "Show password")}
+                onPress={() => setShowConfirmPassword((visible) => !visible)}
+                style={styles.passwordReveal}
+              >
+                <Ionicons
+                  name={showConfirmPassword ? "eye-off-outline" : "eye-outline"}
+                  size={19}
+                  color={palette.muted}
+                />
+              </Pressable>
+            </View>
           ) : null}
 
           <Pressable

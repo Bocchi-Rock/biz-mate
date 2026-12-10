@@ -73,6 +73,7 @@ export function CaptureTab({
     translateDesktopText(language, source, values);
   const [mode, setMode] = React.useState<"receipt" | "text">("receipt");
   const [file, setFile] = React.useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const [textInput, setTextInput] = React.useState("");
   const [processing, setProcessing] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
@@ -85,7 +86,15 @@ export function CaptureTab({
 
   const proposal = queue[0] ?? null;
 
+  React.useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
   function handleReceiptFile(file: File | null) {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
     setFile(null);
     setError(null);
     if (!file) return;
@@ -108,14 +117,14 @@ export function CaptureTab({
       return;
     }
 
-    setFile(
-      file.type === fileType
-        ? file
-        : new File([file], file.name, {
-            type: fileType,
-            lastModified: file.lastModified,
-          })
-    );
+    const receiptFile = file.type === fileType
+      ? file
+      : new File([file], file.name, {
+          type: fileType,
+          lastModified: file.lastModified,
+        });
+    setFile(receiptFile);
+    setPreviewUrl(fileType.startsWith("image/") ? URL.createObjectURL(receiptFile) : null);
   }
 
   function handleDragEnter(e: React.DragEvent<HTMLDivElement>) {
@@ -229,6 +238,8 @@ export function CaptureTab({
       );
       if (remaining.length === 0) {
         setTextInput("");
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(null);
         setFile(null);
         if (fileRef.current) fileRef.current.value = "";
       }
@@ -263,7 +274,10 @@ export function CaptureTab({
       }
       setQueue([]);
       setTextInput("");
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
       setFile(null);
+      if (fileRef.current) fileRef.current.value = "";
       setNotice(t("Saved {count} confirmed transactions.", { count }));
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Failed to save all proposals."));
@@ -353,20 +367,7 @@ export function CaptureTab({
           </div>
 
           {mode === "receipt" ? (
-            <div
-              onDragEnter={handleDragEnter}
-              onDragOver={(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "copy";
-              }}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-              className={`flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors ${
-                isDragging
-                  ? "border-brand bg-accent ring-2 ring-brand/30"
-                  : "border-input bg-secondary/40"
-              }`}
-            >
+            <>
               <input
                 ref={fileRef}
                 type="file"
@@ -374,18 +375,69 @@ export function CaptureTab({
                 className="hidden"
                 onChange={(e) => handleReceiptFile(e.target.files?.[0] ?? null)}
               />
-              <Upload className="h-6 w-6 text-brand" />
-              <p className="text-sm font-medium text-foreground">
-                {file ? file.name : t("Drop receipt here or choose a file")}
-              </p>
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className="cursor-pointer rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-secondary"
-              >
-                {t("Choose file")}
-              </button>
-            </div>
+              {file ? (
+                <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+                  {previewUrl ? (
+                    <div className="h-48 border-b border-border bg-secondary/30 p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={previewUrl} alt={t("Uploaded receipt preview")} className="h-full w-full rounded-lg object-contain" />
+                    </div>
+                  ) : (
+                    <div className="flex h-32 items-center justify-center border-b border-border bg-secondary/30">
+                      <FileText className="h-10 w-10 text-brand" />
+                    </div>
+                  )}
+                  <div className="flex items-center gap-3 p-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-foreground">{file.name}</p>
+                      <p className="text-xs text-muted-foreground">{(file.size / 1024 / 1024).toFixed(2)} MB · {t("Ready to analyze")}</p>
+                    </div>
+                    <button type="button" onClick={() => fileRef.current?.click()} className="cursor-pointer rounded-xl border border-input bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-secondary">
+                      {t("Replace")}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("Remove receipt")}
+                      onClick={() => {
+                        if (previewUrl) URL.revokeObjectURL(previewUrl);
+                        setPreviewUrl(null);
+                        setFile(null);
+                        if (fileRef.current) fileRef.current.value = "";
+                      }}
+                      className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-input bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  onDragEnter={handleDragEnter}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "copy";
+                  }}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  className={`flex min-h-44 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors ${
+                    isDragging
+                      ? "border-brand bg-accent ring-2 ring-brand/30"
+                      : "border-input bg-secondary/40"
+                  }`}
+                >
+                  <Upload className="h-6 w-6 text-brand" />
+                  <p className="text-sm font-medium text-foreground">{t("Drop receipt here or choose a file")}</p>
+                  <p className="text-xs text-muted-foreground">{t("PNG, JPG, WebP, or PDF up to 5 MB")}</p>
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    className="cursor-pointer rounded-xl border border-input bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-secondary"
+                  >
+                    {t("Choose file")}
+                  </button>
+                </div>
+              )}
+            </>
           ) : (
             <textarea
               rows={5}

@@ -194,6 +194,8 @@ export function App() {
   if (!activeBusiness || creatingNewBusiness) {
     return (
       <OnboardingView
+        theme={theme}
+        onToggleTheme={toggleTheme}
         language={language}
         onChangeLanguage={setLanguage}
         token={accessToken}
@@ -498,7 +500,7 @@ export function App() {
         </header>
 
         <main className="min-w-0 flex-1 overflow-y-auto overscroll-contain p-6 lg:p-8">
-          <div className="mx-auto max-w-6xl space-y-6">
+          <div key={tab} className="mx-auto max-w-6xl space-y-6 motion-page-enter">
 
           {tab === "dashboard" ? (
             <DashboardTab

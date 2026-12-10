@@ -24,6 +24,8 @@ Verifies backend service availability and environment readiness.
 ### `POST /auth/register`
 Creates a Supabase Auth user and `profiles` row. When `DEBUG=true`, marks the user confirmed immediately; when `DEBUG=false`, generates a signup token and sends a verification email via Resend pointing to `/auth/confirm`.
 
+The request body requires `full_name`, `email`, and `password`. Clients also ask users to confirm their password; that confirmation is validated before submitting and is not sent to the API.
+
 ### `POST /auth/resend-verification`
 Resends an email verification link via Resend for an unconfirmed account (no-op when `DEBUG=true`).
 

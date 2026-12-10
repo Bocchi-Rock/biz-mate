@@ -2,6 +2,7 @@ import * as React from "react";
 import * as ImagePicker from "expo-image-picker";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -330,20 +331,56 @@ export function CaptureScreen({
         </View>
 
         {mode === "receipt" ? (
-          <View style={[styles.dropArea, { borderColor: palette.border, backgroundColor: palette.secondary }]}>
-            <Ionicons name="cloud-upload-outline" size={24} color={palette.primary} />
-            <Text style={{ color: palette.text, fontSize: 12, fontWeight: "600", textAlign: "center" }}>
-              {receipt?.name ?? t("Take a receipt photo or choose an image")}
-            </Text>
-            <View style={styles.buttonRow}>
-              <Pressable disabled={processing} onPress={() => void pickReceipt(true)} style={[styles.outlineButton, { borderColor: palette.border }]}>
-                <Text style={{ color: palette.text, fontSize: 11, fontWeight: "600" }}>{t("Take Photo")}</Text>
-              </Pressable>
-              <Pressable disabled={processing} onPress={() => void pickReceipt(false)} style={[styles.outlineButton, { borderColor: palette.border }]}>
-                <Text style={{ color: palette.text, fontSize: 11, fontWeight: "600" }}>{t("Choose Image")}</Text>
-              </Pressable>
+          receipt ? (
+            <View style={[styles.receiptCard, { borderColor: palette.border, backgroundColor: palette.card }]}>
+              <View style={[styles.receiptPreview, { backgroundColor: palette.secondary }]}>
+                <Image source={{ uri: receipt.uri }} resizeMode="contain" style={styles.receiptImage} />
+              </View>
+              <View style={styles.receiptFooter}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text numberOfLines={1} style={{ color: palette.text, fontSize: 12, fontWeight: "700" }}>{receipt.name}</Text>
+                  <Text style={{ color: palette.muted, fontSize: 10, marginTop: 2 }}>
+                    {receipt.size ? `${(receipt.size / 1024 / 1024).toFixed(2)} MB · ` : ""}{t("Ready to analyze")}
+                  </Text>
+                </View>
+                <Pressable
+                  disabled={processing}
+                  onPress={() => void pickReceipt(false)}
+                  style={[styles.outlineButton, { borderColor: palette.border }]}
+                >
+                  <Text style={{ color: palette.text, fontSize: 10, fontWeight: "700" }}>{t("Replace")}</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("Remove receipt")}
+                  disabled={processing}
+                  onPress={() => setReceipt(null)}
+                  style={[styles.removeButton, { borderColor: palette.border }]}
+                >
+                  <Ionicons name="close" size={16} color={palette.muted} />
+                </Pressable>
+              </View>
             </View>
-          </View>
+          ) : (
+            <View style={[styles.dropArea, { borderColor: palette.border, backgroundColor: palette.secondary }]}>
+              <Ionicons name="cloud-upload-outline" size={24} color={palette.primary} />
+              <Text style={{ color: palette.text, fontSize: 12, fontWeight: "600", textAlign: "center" }}>
+                {t("Take a receipt photo or choose an image")}
+              </Text>
+              <Text style={{ color: palette.muted, fontSize: 10, textAlign: "center" }}>
+                {t("PNG, JPG, WebP, or PDF up to 5 MB")}
+              </Text>
+              <View style={styles.buttonRow}>
+                <Pressable disabled={processing} onPress={() => void pickReceipt(true)} style={[styles.outlineButton, { borderColor: palette.border }]}
+                >
+                  <Text style={{ color: palette.text, fontSize: 11, fontWeight: "600" }}>{t("Take Photo")}</Text>
+                </Pressable>
+                <Pressable disabled={processing} onPress={() => void pickReceipt(false)} style={[styles.outlineButton, { borderColor: palette.border }]}>
+                  <Text style={{ color: palette.text, fontSize: 11, fontWeight: "600" }}>{t("Choose Image")}</Text>
+                </Pressable>
+              </View>
+            </View>
+          )
         ) : (
           <TextInput
             multiline
@@ -373,7 +410,7 @@ export function CaptureScreen({
         <Text style={[styles.heading, { color: palette.text }]}>{t("Review & Confirm")}</Text>
         {!proposal ? (
           <Text style={[styles.empty, { color: palette.muted }]}>
-            No active proposal. Upload a receipt or enter text above.
+            {t("No active proposal. Upload a receipt or enter text above.")}
           </Text>
         ) : (
           <>
@@ -505,4 +542,9 @@ const styles = StyleSheet.create({
   chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   input: { height: 43, borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, fontSize: 13 },
   itemsBox: { borderWidth: 1, borderRadius: 10, padding: 9 },
+  receiptCard: { borderWidth: 1, borderRadius: 12, overflow: "hidden" },
+  receiptPreview: { height: 190, alignItems: "center", justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "transparent" },
+  receiptImage: { width: "100%", height: "100%" },
+  receiptFooter: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10, paddingVertical: 8 },
+  removeButton: { width: 36, height: 36, borderWidth: 1, borderRadius: 10, alignItems: "center", justifyContent: "center" },
 });

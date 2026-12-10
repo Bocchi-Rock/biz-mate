@@ -41,6 +41,12 @@
       ],
       "expo-asset",
       "expo-font"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "ea6a672f-455b-4615-8f96-a6394697a889"
+      }
+    },
+    "owner": "bocchi-rock"
   }
 }

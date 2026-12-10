@@ -36,7 +36,9 @@ function AuthCard({ initialMode }: { initialMode: Exclude<AuthMode, "forgot"> })
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [resending, setResending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(queryError);
@@ -53,6 +55,11 @@ function AuthCard({ initialMode }: { initialMode: Exclude<AuthMode, "forgot"> })
     const normalizedEmail = email.trim().toLowerCase();
     if (!normalizedEmail) {
       setError(t("Please enter your email address."));
+      return;
+    }
+
+    if (mode === "register" && password !== confirmPassword) {
+      setError(t("Passwords do not match."));
       return;
     }
 
@@ -265,18 +272,7 @@ function AuthCard({ initialMode }: { initialMode: Exclude<AuthMode, "forgot"> })
 
           {mode !== "forgot" ? (
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="authPassword">{t("Password")}</Label>
-                {mode === "login" ? (
-                  <button
-                    type="button"
-                    onClick={() => changeMode("forgot")}
-                    className="cursor-pointer text-xs font-medium text-brand hover:underline"
-                  >
-                    {t("Forgot password?")}
-                  </button>
-                ) : null}
-              </div>
+              <Label htmlFor="authPassword">{t("Password")}</Label>
               <div className="relative">
                 <Input
                   id="authPassword"
@@ -301,10 +297,56 @@ function AuthCard({ initialMode }: { initialMode: Exclude<AuthMode, "forgot"> })
               {mode === "register" ? (
                 <p className="text-xs text-muted-foreground">{t(PASSWORD_REQUIREMENT)}</p>
               ) : null}
+              {mode === "login" ? (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => changeMode("forgot")}
+                    className="cursor-pointer text-xs font-medium text-brand hover:underline"
+                  >
+                    {t("Forgot password?")}
+                  </button>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
-          <Button type="submit" className="w-full" disabled={loading}>
+          {mode === "register" ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="authConfirmPassword">{t("Password confirmation")}</Label>
+              <div className="relative">
+                <Input
+                  id="authConfirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  placeholder="••••••••"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  className="pr-11"
+                />
+                <button
+                  type="button"
+                  aria-label={t(showConfirmPassword ? "Hide password" : "Show password")}
+                  onClick={() => setShowConfirmPassword((visible) => !visible)}
+                  className="absolute inset-y-0 right-1 inline-flex w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                >
+                  {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {mode === "forgot" ? (
+            <Alert variant="warning">
+              {t(
+                "Password reset is currently unavailable because this development environment uses DEBUG=true and Resend email delivery is not configured."
+              )}
+            </Alert>
+          ) : null}
+
+          <Button type="submit" className="w-full" disabled={loading || mode === "forgot"}>
             {loading ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
@@ -320,7 +362,7 @@ function AuthCard({ initialMode }: { initialMode: Exclude<AuthMode, "forgot"> })
                   ? t("Sign in")
                   : mode === "register"
                     ? t("Create account")
-                    : t("Send reset link")}
+                    : t("Password reset unavailable")}
                 <ArrowRight className="size-4" />
               </>
             )}
